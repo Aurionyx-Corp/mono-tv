@@ -75,8 +75,12 @@ for (const file of files) {
       const detail = (await response.text()).slice(0, 500);
       throw new Error(`Speech request failed for ${episodeId}/${segment.id}: HTTP ${response.status} ${detail}`);
     }
+    const contentType = (response.headers.get('content-type') || '').toLowerCase();
+    if (!contentType.includes('audio/mpeg')) throw new Error(`Speech provider returned an unexpected content type for ${episodeId}/${segment.id}: ${contentType || 'missing'}`);
     const audio = Buffer.from(await response.arrayBuffer());
-    if (audio.length < 100) throw new Error(`Speech provider returned an unexpectedly small audio file for ${segment.id}`);
+    const hasId3 = audio.length >= 3 && audio.subarray(0, 3).toString('ascii') === 'ID3';
+    const hasMpegFrame = audio.length >= 2 && audio[0] === 0xff && (audio[1] & 0xe0) === 0xe0;
+    if (audio.length < 100 || (!hasId3 && !hasMpegFrame)) throw new Error(`Speech provider did not return a valid MP3 for ${episodeId}/${segment.id}`);
     const temporaryPath = `${outputPath}.${process.pid}.tmp`;
     try {
       await writeFile(temporaryPath, audio, { flag: 'wx' });
