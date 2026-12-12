@@ -8,6 +8,10 @@ if (!key || !region) {
   console.error('Set SPEECH_KEY and SPEECH_REGION in your local environment. Never commit these values.');
   process.exit(1);
 }
+if (!/^[a-z0-9-]+$/i.test(region)) {
+  console.error('SPEECH_REGION must be a valid Azure region identifier.');
+  process.exit(1);
+}
 
 const voiceCast = JSON.parse(await readFile(path.join(root, 'data/voice-cast.json'), 'utf8'));
 const force = process.argv.includes('--force');
