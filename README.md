@@ -59,3 +59,30 @@ If Pages is not enabled yet, the repository source is still ready.
 - For stronger app-level isolation, encrypted storage, and native download management, the same catalog format can later be used by a dedicated Android app.
 
 For reliable offline playback, episode HTML should be self-contained (inline images/media or package all required resources with the episode). The first Mono News HTML episode is designed around embedded image data and browser speech synthesis.
+
+## Mono AI knowledge archive
+
+- `data/knowledge.json` is the searchable archive used by Mono AI.
+- `data/narration/<episode-id>.json` contains approved narration segments for an episode.
+- After changing the catalog or narration, regenerate the archive with:
+
+```bash
+node scripts/build-knowledge.mjs
+```
+
+The generator reads the published catalog and matching narration files. Episodes marked `СКРЫТ` are excluded. If an episode has no narration file yet, its description is indexed as an overview.
+
+## Library validation
+
+Run the checks locally before publishing:
+
+```bash
+node scripts/build-knowledge.mjs
+node scripts/validate-library.mjs
+```
+
+GitHub Actions runs the same checks on pushes to `main` and pull requests. It verifies catalog structure, unique IDs, local episode paths, and consistency between published episodes and the Mono AI archive. It also checks that the generated knowledge file is committed.
+
+## Current Mono AI capability
+
+Mono AI is currently a client-side archive search with a chat interface and local browser history. It does not call a language model and does not send questions to a server. A real conversational model will require a protected backend; provider credentials must never be placed in this public repository.
