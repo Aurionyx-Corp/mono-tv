@@ -95,7 +95,7 @@ for (const htmlFile of ['index.html', 'mono-ai.html']) {
     const html = await readFile(path.join(root, htmlFile), 'utf8');
     const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
     for (let index = 0; index < scripts.length; index++) {
-      const source = scripts[index][1].trim();
+      const source = scripts[index][1].trim().replace(/^import\\s+.*?;\\s*/gm, '');
       if (!source) continue;
       try { new Script(source, { filename: `${htmlFile}#inline-script-${index + 1}` }); }
       catch (error) { fail(`JavaScript syntax error in ${htmlFile} script ${index + 1}: ${error.message}`); }
