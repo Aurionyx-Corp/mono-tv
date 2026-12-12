@@ -18,12 +18,21 @@ for (const show of published) {
     if (error.code !== 'ENOENT') throw error;
   }
 
+  const segmentTitles = {
+    title: 'Заставка',
+    anchor: 'Главная новость',
+    'photo-1': 'Команда города Бон',
+    'photo-2': 'Участники встречи',
+    'photo-3': 'Встреча игроков',
+    'photo-4': 'Завершение истории',
+    outro: 'Финал'
+  };
   const segments = Array.isArray(narration?.segments)
     ? narration.segments
         .filter(segment => segment && segment.id && segment.text)
         .map(segment => ({
           id: segment.id,
-          title: segment.title || segment.id,
+          title: segment.title || segmentTitles[segment.id] || segment.id,
           text: segment.text
         }))
     : [{
