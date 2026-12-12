@@ -77,6 +77,11 @@ const st=document.querySelector('.stage'),cap=document.getElementById('cap'),ctr
 const sc=S.map((_,i)=>document.getElementById('s'+i));
 document.querySelectorAll('.rig').forEach(r=>r.innerHTML='<i class="b"></i><i class="h"><u class="m"></u></i>');
 const T=['title','anchor','photo','photo','photo','photo','outro'];
+// Mono TV voice playback: prerecorded character audio first, browser TTS only as a temporary fallback.
+const AUDIO_BASE='./audio/';
+const AUDIO_FILES=['title.mp3','anchor.mp3','photo-1.mp3','photo-2.mp3','photo-3.mp3','photo-4.mp3','outro.mp3'];
+const audio=new Audio();
+audio.preload='auto';
 let voice=null;
 const tts='speechSynthesis' in window;
 function pick(){
@@ -93,7 +98,7 @@ function nod(w,dir,end){
   document.querySelectorAll('.rig .h').forEach(h=>h.animate([{transform:'rotate(0deg) translateY(0cqw)'},{transform:`rotate(${r}deg) translateY(${d}cqw)`,offset:.4},{transform:'rotate(0deg) translateY(0cqw)'}],{duration:end?360:250,easing:'ease-out',composite:'add'}));
 }
 function beat(t){
-  const W=t.split(/\s+/),pos=[];let p=0;W.forEach(w=>{pos.push(p);p+=w.length+1});
+  const W=t.split(/\\s+/),pos=[];let p=0;W.forEach(w=>{pos.push(p);p+=w.length+1});
   let i=0,dir=1,tm=0;
   const punct=w=>/[,.!?:]$/.test(w);
   const hit=k=>{const w=W[k%W.length];if(w.length<4&&!punct(w))return;if(punct(w))dir=-dir;nod(w,dir,/[.!?]$/.test(w))};
@@ -102,40 +107,59 @@ function beat(t){
   let mt=0,k=0;
   const startMouth=()=>{if(mt)return;mt=setInterval(()=>{k++;mo(k%2?.2:[.45,.75,1][Math.random()*3|0])},115)};
   let first=setTimeout(()=>{startMouth();loop()},350);
-  return{
-    restart(){clearTimeout(first);clearTimeout(tm);i=0;startMouth();loop()},
-    word(ci){clearTimeout(first);clearTimeout(tm);hit(Math.max(0,pos.findLastIndex(x=>x<=ci)))},
-    stop(){clearTimeout(first);clearTimeout(tm);clearInterval(mt);mt=0;mo(.2)}
-  };
+  return{restart(){clearTimeout(first);clearTimeout(tm);i=0;startMouth();loop()},word(ci){clearTimeout(first);clearTimeout(tm);hit(Math.max(0,pos.findLastIndex(x=>x<=ci)))},stop(){clearTimeout(first);clearTimeout(tm);clearInterval(mt);mt=0;mo(.2)}};
 }
-function say(t){
-  return new Promise(r=>{
-    const min=Math.max(3000,t.length*62),t0=Date.now(),B=beat(t),stopNod=B.stop;
-    const fin=()=>{clearTimeout(tm);setTimeout(()=>{stopNod();r()},Math.max(400,min-(Date.now()-t0)))};
-    const tm=setTimeout(()=>{stopNod();r()},t.length*150+4000);
-    if(!tts){return fin()}
-    try{
-      const u=new SpeechSynthesisUtterance(t);
-      u.lang='ru-RU';if(voice)u.voice=voice;u.rate=1;u.pitch=1.05;
-      u.onstart=B.restart;u.onboundary=e=>B.word(e.charIndex);u.onend=()=>{stopNod();fin()};u.onerror=fin;
-      speechSynthesis.speak(u);
-    }catch(e){fin()}
+function playAudio(src){
+  return new Promise((resolve,reject)=>{
+    audio.pause();audio.currentTime=0;audio.src=src;
+    const cleanup=()=>{audio.removeEventListener('ended',ended);audio.removeEventListener('error',failed);audio.removeEventListener('canplay',ready)};
+    const ended=()=>{cleanup();resolve()};
+    const failed=()=>{cleanup();reject(new Error('audio-unavailable'))};
+    const ready=()=>{audio.play().catch(failed)};
+    audio.addEventListener('ended',ended,{once:true});
+    audio.addEventListener('error',failed,{once:true});
+    audio.addEventListener('canplay',ready,{once:true});
+    audio.load();
   });
+}
+function sayBrowser(t){
+  return new Promise((resolve,reject)=>{
+    if(!tts){reject(new Error('voice-unavailable'));return}
+    const B=beat(t),finish=()=>{B.stop();resolve()};
+    const u=new SpeechSynthesisUtterance(t);
+    u.lang='ru-RU';if(voice)u.voice=voice;u.rate=1;u.pitch=1.05;
+    u.onstart=B.restart;u.onboundary=e=>B.word(e.charIndex);u.onend=finish;u.onerror=()=>{B.stop();reject(new Error('speech-error'))};
+    try{speechSynthesis.speak(u)}catch(e){B.stop();reject(e)}
+  });
+}
+async function say(t,i){
+  try{
+    await playAudio(AUDIO_BASE+AUDIO_FILES[i]);
+  }catch(e){
+    // Temporary Chrome fallback until the generated MP3 assets are added.
+    if(tts){await sayBrowser(t);return}
+    throw new Error('Аудиодорожка этого выпуска ещё готовится. Откройте выпуск позже.');
+  }
 }
 async function play(){
   ctrl.hidden=true;
   if(tts)speechSynthesis.cancel();
-  for(let i=0;i<S.length;i++){
-    sc.forEach((s,j)=>s.classList.toggle('on',i===j));
-    st.dataset.t=T[i];
-    cap.textContent=S[i];
-    st.classList.add('talk');
-    await say(S[i]);
+  audio.pause();audio.currentTime=0;
+  try{
+    for(let i=0;i<S.length;i++){
+      sc.forEach((s,j)=>s.classList.toggle('on',i===j));
+      st.dataset.t=T[i];
+      cap.textContent=S[i];
+      st.classList.add('talk');
+      await say(S[i],i);
+      st.classList.remove('talk');
+    }
+    await new Promise(r=>setTimeout(r,1500));
+    go.textContent='↻ Ещё раз';
+  }catch(e){
     st.classList.remove('talk');
-  }
-  await new Promise(r=>setTimeout(r,1500));
-  go.textContent='↻ Ещё раз';
-  ctrl.hidden=false;
+    cap.textContent=e.message||'Не удалось запустить озвучку.';
+  }finally{ctrl.hidden=false}
 }
 go.onclick=play;
 </script>
