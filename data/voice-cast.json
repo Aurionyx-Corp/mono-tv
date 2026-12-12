@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "locale": "ru-RU",
+  "provider": "Azure Speech",
+  "model": "MAI-Voice-2.1",
+  "playback": {
+    "format": "mp3",
+    "mode": "pre_rendered_scene_audio",
+    "synchronizeScenes": true,
+    "browserSpeechFallback": false
+  },
+  "voices": {
+    "male": {
+      "id": "lev",
+      "displayName": "Lev",
+      "providerVoice": "ru-RU-Lev:MAI-Voice-2.1",
+      "characterGender": "male"
+    },
+    "female": {
+      "id": "masha",
+      "displayName": "Masha",
+      "providerVoice": "ru-RU-Masha:MAI-Voice-2.1",
+      "characterGender": "female"
+    }
+  },
+  "episodes": {
+    "mono-news-001": {
+      "defaultCharacter": "mono-news-anchor",
+      "defaultVoice": "lev",
+      "scenes": [
+        {
+          "id": "title",
+          "voice": "lev",
+          "audio": null
+        },
+        {
+          "id": "anchor",
+          "voice": "lev",
+          "audio": null
+        },
+        {
+          "id": "photo-1",
+          "voice": "lev",
+          "audio": null
+        },
+        {
+          "id": "photo-2",
+          "voice": "lev",
+          "audio": null
+        },
+        {
+          "id": "photo-3",
+          "voice": "lev",
+          "audio": null
+        },
+        {
+          "id": "photo-4",
+          "voice": "lev",
+          "audio": null
+        },
+        {
+          "id": "outro",
+          "voice": "lev",
+          "audio": null
+        }
+      ]
+    }
+  },
+  "notes": [
+    "Voice belongs to a character, not to the episode.",
+    "Female characters use Masha; male characters use Lev.",
+    "Audio files are intentionally unset until narration is generated and reviewed."
+  ]
+}
