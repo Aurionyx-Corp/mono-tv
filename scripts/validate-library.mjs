@@ -134,6 +134,9 @@ for (const htmlFile of ['index.html', 'mono-ai.html']) {
       if (/\ballow-same-origin\b/i.test(playerTag)) fail('Episode player iframe must not grant same-origin access');
       if (!html.includes('function safeEpisodeUrl(')) fail('Episode URLs must be restricted to the app origin');
       if (!html.includes('seenIds.has(s.id)') || !html.includes('!safeEpisodeUrl(s.src)')) fail('Runtime catalog validation must reject duplicate IDs and unsafe episode URLs');
+      if (!html.includes('async function readLimitedBlob(response,maxBytes)')) fail('Offline downloads must enforce a streaming size limit before buffering the response');
+      if (!html.includes('readLimitedBlob(response,5*1024*1024)')) fail('Offline episode downloads must use the bounded reader');
+      if (!html.includes("contentType.includes('text/html')")) fail('Offline downloads must reject non-HTML episode responses');
       if (!html.includes('activeShowId!==id')) fail('Player must ignore stale asynchronous episode loads');
     }
     if (htmlFile === 'mono-ai.html') {
