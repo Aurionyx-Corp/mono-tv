@@ -76,7 +76,7 @@ function ask(q){
  const result=find(q);
  if(!result){appendMessage('assistant','Я пока не нашёл подтверждения в опубликованных материалах Mono TV. Попробуй спросить другими словами или уточнить выпуск.');return;}
  lastEpisode=result.ep;
- const asksForNames=/кто\\s+(именно|там)|имена\\s+(участник|игрок)|как\\s+зовут/i.test(q);
+ const asksForNames=/кто\s+(именно|там)|имена\s+(участник|игрок)|как\s+зовут/i.test(q);
  const answer=asksForNames?'В этом выпуске говорится о команде города Бон и участниках встречи, но отдельные имена игроков в опубликованном тексте не указаны.':result.text;
  appendMessage('assistant',answer,{ep:result.ep,segments:result.segments});
 }
