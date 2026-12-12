@@ -67,6 +67,9 @@ for (const show of publishedShows) {
 }
 
 const voiceIds = new Set();
+for (const episodeId of Object.keys(voiceCast.episodes || {})) {
+  if (!ids.has(episodeId)) fail(`Voice map references an unknown episode: ${episodeId}`);
+}
 for (const [kind, voice] of Object.entries(voiceCast.voices || {})) {
   if (!voice?.id || !voice?.providerVoice) fail(`Voice "${kind}" must define id and providerVoice`);
   else if (voiceIds.has(voice.id)) fail(`Duplicate voice id: ${voice.id}`);
@@ -97,6 +100,7 @@ for (const file of narrationFiles) {
   try {
     const narration = await readJson(`data/narration/${file}`);
     if (!narration.episodeId || !ids.has(narration.episodeId)) fail(`Narration ${file} references an unknown episode`);
+    if (path.parse(file).name !== narration.episodeId) fail(`Narration filename must match episode ID: ${file}`);
     if (!Array.isArray(narration.segments) || !narration.segments.length) fail(`Narration ${file} has no segments`);
     const sceneMap = new Map((voiceCast.episodes?.[narration.episodeId]?.scenes || []).map(scene => [scene.id, scene]));
     const segmentIds = new Set();
@@ -143,6 +147,8 @@ for (const htmlFile of ['index.html', 'mono-ai.html']) {
       const playerTag = html.match(/<iframe\b[^>]*id=["']playerFrame["'][^>]*>/i)?.[0] || '';
       if (/\bsandbox=["'][^"']*allow-scripts/i.test(playerTag) === false) fail('Episode player iframe must be sandboxed');
       if (/\ballow-same-origin\b/i.test(playerTag)) fail('Episode player iframe must not grant same-origin access');
+      if (!html.includes('function safePosterUrl(')) fail('Catalog posters must use trusted HTTPS or local asset paths');
+      if (!html.includes('const poster=safePosterUrl(s.poster)')) fail('Catalog rendering must validate poster URLs before insertion');
       if (!html.includes('function safeEpisodeUrl(')) fail('Episode URLs must be restricted to the app origin');
       if (!html.includes('seenIds.has(s.id)') || !html.includes('!safeEpisodeUrl(s.src)')) fail('Runtime catalog validation must reject duplicate IDs and unsafe episode URLs');
       if (!html.includes('async function readLimitedBlob(response,maxBytes)')) fail('Offline downloads must enforce a streaming size limit before buffering the response');
