@@ -1,5 +1,5 @@
-const CACHE_NAME = 'mono-tv-shell-v4';
-const APP_SHELL = ['./', './index.html', './mono-ai.html', './manifest.webmanifest', './data/manifest.json', './data/knowledge.json'];
+const CACHE_NAME = 'mono-tv-shell-v5';
+const APP_SHELL = ['./', './index.html', './mono-ai.html', './manifest.webmanifest', './data/manifest.json', './data/knowledge.json', './assets/mono-ai-search.mjs'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
