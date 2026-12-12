@@ -38,6 +38,20 @@ import { findInArchive } from './assets/mono-ai-search.mjs';
 const HISTORY_KEY='mono-ai-chat-v1';
 let episodes=[],lastEpisode=null,ready=false;
 const $=s=>document.querySelector(s);
+function safeEpisodeUrl(ep){try{const u=new URL(ep.src,location.href);return ['http:','https:'].includes(u.protocol)?u.href:null}catch{return null}}
+async function load(){
+ try{
+  const [m,k]=await Promise.all([fetch('./data/manifest.json',{cache:'no-store'}),fetch('./data/knowledge.json',{cache:'no-store'})]);
+  if(!m.ok||!k.ok)throw Error('HTTP '+(!m.ok?m.status:k.status));
+  const manifest=await m.json(),knowledge=await k.json();
+  if(!Array.isArray(manifest.shows)||!Array.isArray(knowledge.episodes))throw Error('Некорректная структура архива');
+  const published=new Map(manifest.shows.filter(x=>x&&x.status!=='СКРЫТ').map(x=>[x.id,x]));
+  episodes=knowledge.episodes.filter(x=>published.has(x.id)).map(x=>({...x,...published.get(x.id)})).filter(x=>Array.isArray(x.segments));
+  ready=true;
+  $('#status').textContent='В архиве: '+episodes.length+' выпуск(а/ов) · '+episodes.reduce((n,e)=>n+e.segments.length,0)+' фрагментов';
+  restoreHistory();
+ }catch(e){$('#status').textContent='Не удалось загрузить архив. Обнови страницу.';console.error('Mono AI archive load failed:',e);}
+}
 function find(q){ return findInArchive(episodes,q,lastEpisode); }
 function appendMessage(role,text,source,save=true){
  $('#welcome')?.remove();
