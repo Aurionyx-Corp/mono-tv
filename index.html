@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#10131b">
 <meta name="description" content="Mono TV — медиаплатформа AURIONYX. Выпуски, передачи и архив в одном месте.">
+<link rel="manifest" href="./manifest.webmanifest">
 <title>Mono TV — AURIONYX Media</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,7 +17,7 @@
 .card-tools{display:flex;align-items:center;gap:8px}.save-btn{border:1px solid #ffffff20;background:#ffffff0b;border-radius:999px;padding:7px 10px;color:#c9d1df;font-size:10px;font-weight:800}.save-btn.saved{color:#b8f0d8;border-color:#8ee0bd55;background:#8ee0bd12}.save-btn:disabled{opacity:.55;cursor:wait}
 .downloads-modal{position:fixed;inset:0;z-index:12;background:#05070bdc;backdrop-filter:blur(18px);display:none;align-items:center;justify-content:center;padding:18px}.downloads-modal.open{display:flex;animation:fade .2s}.downloads-panel{width:min(650px,100%);max-height:88vh;overflow:auto;background:#151a25;border:1px solid #ffffff20;border-radius:25px;padding:20px;box-shadow:0 30px 100px #000b}.downloads-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}.downloads-head h2{margin:0;font-size:22px;letter-spacing:-.04em}.downloads-sub{color:var(--muted);font-size:11px;line-height:1.6;margin:0 0 16px}.download-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-top:1px solid var(--line)}.download-row strong{display:block;font-size:12px}.download-row small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.download-actions{display:flex;gap:7px;flex-shrink:0}.download-actions button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 10px;font-size:10px}.download-empty{padding:26px 10px;text-align:center;color:var(--muted);font-size:12px}
 
-@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{min-height:370px}}@media(max-width:580px){.shell{padding:13px 13px 38px}.topbar{margin-bottom:17px;height:55px}.brand{font-size:13px}.brandmark{width:36px;height:36px}.top-actions .navbtn{display:none}.hero{min-height:420px;border-radius:25px;padding:23px;background-position:58% center}.hero h1{font-size:48px}.hero p{font-size:12px}.section{margin-top:35px}.grid{grid-template-columns:1fr;gap:12px}.poster{aspect-ratio:16/8}.card-body{padding:14px}.footer{flex-direction:column}.player{border-radius:18px}.player-frame{height:58vh}}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{min-height:370px}}@media(max-width:580px){.shell{padding:13px 13px 38px}.topbar{margin-bottom:17px;height:55px}.brand{font-size:13px}.brandmark{width:36px;height:36px}.top-actions .navbtn:first-child{display:none}.top-actions .navbtn#downloadsBtn{display:inline-flex;padding:9px 12px;font-size:10px}.hero{min-height:420px;border-radius:25px;padding:23px;background-position:58% center}.hero h1{font-size:48px}.hero p{font-size:12px}.section{margin-top:35px}.grid{grid-template-columns:1fr;gap:12px}.poster{aspect-ratio:16/8}.card-body{padding:14px}.footer{flex-direction:column}.player{border-radius:18px}.player-frame{height:58vh}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -106,7 +107,7 @@ function playShow(id){
 function playFeatured(){if(featuredId)playShow(featuredId);else toast('В каталоге пока нет выпусков');}
 function closePlayer(){$('#modal').classList.remove('open');$('#playerFrame').src='about:blank';if(activeBlobUrl){URL.revokeObjectURL(activeBlobUrl);activeBlobUrl=null;}document.body.style.overflow='';}
 $('#modal').addEventListener('click',e=>{if(e.target===$('#modal'))closePlayer()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closePlayer()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#downloadsModal').classList.contains('open'))closeDownloads();else closePlayer();}});
 
 const DB_NAME='mono-tv-library', DB_VERSION=1, STORE='episodes';
 function openLibrary(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
@@ -123,6 +124,7 @@ $('#downloadsBtn').addEventListener('click',openDownloads);$('#closeDownloads').
 
 $('#refreshBtn').addEventListener('click',()=>loadCatalog().then(()=>toast('Каталог проверен')));
 loadCatalog();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 </script>
 </body>
 </html>
