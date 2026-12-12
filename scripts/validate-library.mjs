@@ -31,6 +31,33 @@ for (const show of manifest.shows || []) {
   catch { fail(`Episode file not found for ${show.id}: ${relative}`); }
 }
 
+
+// Catalog metadata and index consistency.
+if (!Number.isInteger(manifest.version) || manifest.version < 1) fail('manifest.version must be a positive integer');
+if (manifest.featured && !ids.has(manifest.featured)) fail(`Featured episode does not exist: ${manifest.featured}`);
+const publishedShows = (manifest.shows || []).filter(show => show?.status !== 'СКРЫТ');
+if (manifest.featured && !publishedShows.some(show => show.id === manifest.featured)) fail(`Featured episode is not published: ${manifest.featured}`);
+for (const show of manifest.shows || []) {
+  if (show?.category !== undefined && typeof show.category !== 'string') fail(`Invalid category for ${show.id}`);
+  if (show?.date !== undefined && typeof show.date !== 'string') fail(`Invalid date for ${show.id}`);
+  if (show?.description !== undefined && typeof show.description !== 'string') fail(`Invalid description for ${show.id}`);
+  if (show?.poster && typeof show.poster !== 'string') fail(`Invalid poster path for ${show.id}`);
+}
+if (knowledge.policy?.scope !== 'published_catalog_materials') fail('Knowledge policy scope must be published_catalog_materials');
+if (knowledge.policy?.answerOnlyFromSources !== true) fail('Mono AI must only answer from published sources');
+if (knowledge.policy?.showSourceEpisode !== true) fail('Mono AI must show its source episode');
+const knowledgeById = new Map((knowledge.episodes || []).map(episode => [episode.id, episode]));
+for (const show of publishedShows) {
+  const episode = knowledgeById.get(show.id);
+  if (!episode) continue;
+  const expectedSource = String(show.src || '').replace(/^\\.\\//, '');
+  if (episode.title !== show.title) fail(`Knowledge title is out of sync for ${show.id}`);
+  if ((episode.category || '') !== (show.category || '')) fail(`Knowledge category is out of sync for ${show.id}`);
+  if ((episode.date || '') !== (show.date || '')) fail(`Knowledge date is out of sync for ${show.id}`);
+  if ((episode.description || '') !== (show.description || '')) fail(`Knowledge description is out of sync for ${show.id}`);
+  if (episode.source !== expectedSource) fail(`Knowledge source path is out of sync for ${show.id}`);
+}
+
 const voiceIds = new Set();
 for (const [kind, voice] of Object.entries(voiceCast.voices || {})) {
   if (!voice?.id || !voice?.providerVoice) fail(`Voice "${kind}" must define id and providerVoice`);
