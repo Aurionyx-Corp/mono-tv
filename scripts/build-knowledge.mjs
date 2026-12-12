@@ -54,7 +54,6 @@ for (const show of published) {
 
 const knowledge = {
   version: 1,
-  generatedAt: new Date().toISOString(),
   generatedFrom: ['data/manifest.json', ...published.map(show => `data/narration/${show.id}.json`)],
   policy: {
     scope: 'published_catalog_materials',
