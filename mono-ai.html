@@ -75,8 +75,16 @@ async function load(){
   if(!m.ok||!k.ok)throw Error('HTTP '+(!m.ok?m.status:k.status));
   const manifest=await m.json(),knowledge=await k.json();
   if(!Array.isArray(manifest.shows)||!Array.isArray(knowledge.episodes))throw Error('Некорректная структура архива');
+  if(knowledge.policy?.scope!=='published_catalog_materials'||knowledge.policy?.answerOnlyFromSources!==true||knowledge.policy?.showSourceEpisode!==true)throw Error('Политика архива не подтверждена');
   const published=new Map(manifest.shows.filter(x=>x&&x.status!=='СКРЫТ').map(x=>[x.id,x]));
-  episodes=knowledge.episodes.filter(x=>published.has(x.id)).map(x=>({...x,...published.get(x.id)})).filter(x=>Array.isArray(x.segments));
+  const indexed=new Map(knowledge.episodes.map(x=>[x.id,x]));
+  if(published.size!==indexed.size)throw Error('Каталог и база знаний не совпадают');
+  for(const [id,show] of published){
+   const item=indexed.get(id),source=String(show.src||'').startsWith('./')?String(show.src).slice(2):String(show.src||'');
+   if(!item||item.title!==show.title||(item.category||'')!==(show.category||'')||(item.date||'')!==(show.date||'')||(item.description||'')!==(show.description||'')||item.source!==source)throw Error('Данные выпуска '+id+' не синхронизированы');
+   if(!Array.isArray(item.segments)||!item.segments.length)throw Error('У выпуска '+id+' нет индексированных фрагментов');
+  }
+  episodes=[...published].map(([id,show])=>({...indexed.get(id),...show})).filter(x=>Array.isArray(x.segments));
   ready=true;
   $('#status').textContent='В архиве: '+episodes.length+' выпуск(а/ов) · '+episodes.reduce((n,e)=>n+e.segments.length,0)+' фрагментов';
   restoreHistory();
