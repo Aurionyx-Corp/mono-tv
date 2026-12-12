@@ -48,7 +48,9 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       try {
         const response = await fetch(request);
-        if (shellPaths.has(url.pathname) && response.ok &&
+        if (!url.search && shellPaths.has(url.pathname) && response.ok && response.url &&
+            new URL(response.url).origin === self.location.origin &&
+            new URL(response.url).pathname === url.pathname &&
             (response.headers.get('content-type') || '').toLowerCase().includes('text/html')) {
           const cache = await caches.open(CACHE_NAME);
           await cache.put(scopedCacheKey(url), response.clone());
@@ -69,7 +71,7 @@ self.addEventListener('fetch', event => {
   const isCatalogData = url.pathname === new URL('data/manifest.json', SCOPE_URL).pathname ||
     url.pathname === new URL('data/knowledge.json', SCOPE_URL).pathname;
 
-  if (isCatalogData) {
+  if (isCatalogData && !url.search) {
     event.respondWith((async () => {
       try {
         const response = await fetch(request);
