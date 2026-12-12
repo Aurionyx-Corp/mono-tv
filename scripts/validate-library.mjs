@@ -144,6 +144,8 @@ try {
   if (!serviceWorker.includes("if (isCatalogData && !url.search)")) {
     fail('Service worker must not cache query-varied catalog responses under a canonical cache key');
   }
+  if (!serviceWorker.includes('Cache quota or storage failures must not discard a valid live response.')) fail('Service worker cache write failures must not break successful navigation responses');
+  if (!serviceWorker.includes('Keep the network response usable even when persistent storage is unavailable.')) fail('Service worker cache write failures must not break successful catalog responses');
   if (!serviceWorker.includes("!url.search && shellPaths.has(url.pathname)")) {
     fail('Service worker must not cache query-varied navigation responses as canonical shell documents');
   }
