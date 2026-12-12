@@ -12,8 +12,9 @@ if (!key || !region) {
 const voiceCast = JSON.parse(await readFile(path.join(root, 'data/voice-cast.json'), 'utf8'));
 const force = process.argv.includes('--force');
 const requestedId = process.argv.slice(2).find(value => !value.startsWith('--'));
-const narrationDir = path.join(root, 'data/narration');
-const files = requestedId ? [`${requestedId}.json`] : (await readdir(narrationDir)).filter(file => file.endsWith('.json'));
+if (requestedId && !/^[a-z0-9][a-z0-9-]*$/i.test(requestedId)) throw new Error('Episode ID must contain only letters, numbers, and hyphens.');
+const narrationDir = path.resolve(root, 'data/narration');
+const files = requestedId ? [`${requestedId}.json`] : (await readdir(narrationDir)).filter(file => /^[a-z0-9][a-z0-9-]*\\.json$/i.test(file));
 const endpoint = `https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`;
 const outputFormat = 'audio-24khz-160kbitrate-mono-mp3';
 const escapeXml = value => String(value).replace(/[&<>"']/g, char => ({
