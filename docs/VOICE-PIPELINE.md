@@ -41,4 +41,19 @@ Before publication, review:
 - audio file availability and format;
 - playback in desktop Chrome, Android Chrome, and Telegram Mini App.
 
+## Azure Speech generator
+
+The repository includes `scripts/generate-audio.mjs`. It reads the narration and voice-cast files, requests one MP3 per scene, and writes files under `audio/<episode-id>/`. It uses the Azure Speech REST endpoint, SSML, and the MP3 output format documented by Microsoft.
+
+Run it only in a trusted local environment after an authorized Speech resource is configured:
+
+```bash
+# Set SPEECH_KEY and SPEECH_REGION in your local shell first.
+node scripts/generate-audio.mjs mono-news-001
+```
+
+Existing files are skipped by default. Add `--force` only when intentionally replacing generated audio. Never paste the key into ChatGPT, HTML, or a public repository.
+
+**Provider status:** Microsoft's documentation lists both Russian Lev and Masha voices for MAI-Voice-2.1. The model is currently marked public preview and is not recommended by Microsoft for production workloads without accepting preview limitations. Confirm availability and pricing for the selected Azure resource before generating a full episode.
+
 No audio file should be marked ready until the MP3 exists and has been tested on the target clients.
