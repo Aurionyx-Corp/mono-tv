@@ -42,6 +42,13 @@
 .iconbtn:focus-visible,.navbtn:focus-visible,.primary:focus-visible,.secondary:focus-visible,.filter:focus-visible,.save-btn:focus-visible,.search-field:focus-within{outline:2px solid #c8bcff;outline-offset:3px}
 @media(max-width:580px){.catalog-tools{align-items:stretch;flex-direction:column;gap:8px}.catalog-hint{display:none}.search-field{width:100%}.primary,.secondary{min-height:45px;padding:12px 14px}.hero-buttons{gap:9px}}
 
+/* Catalog filters · responsive editorial tiles, never a stretched button strip. */
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:9px;max-width:760px;margin:0 0 20px}
+.filter{width:100%;min-height:42px;display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal;line-height:1.35;border-radius:12px;padding:10px 13px;background:linear-gradient(145deg,#ffffff0b,#ffffff05);transition:transform .2s,border-color .2s,background .2s}
+.filter:hover{transform:translateY(-2px);background:#ffffff0d}
+.filter.active{background:linear-gradient(130deg,#d8d0ff,#b6a9f2);color:#191629;border-color:transparent;box-shadow:0 7px 20px #a99aff24}
+@media(max-width:420px){.filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.filter{min-height:40px;padding:9px 10px;font-size:11px}}
+
 /* Harmony refinement · compact editorial surfaces and responsive download cards */
 .download-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:15px 0}
 .download-row>div:first-child{min-width:0}
