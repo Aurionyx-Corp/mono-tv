@@ -28,7 +28,7 @@ for (const file of files) {
   const episodeVoices = voiceCast.episodes?.[episodeId];
   if (!episodeVoices || !Array.isArray(episodeVoices.scenes)) throw new Error(`No voice-cast scene map for ${episodeId}`);
   const sceneMap = new Map(episodeVoices.scenes.map(scene => [scene.id, scene]));
-  const outputDir = path.join(root, 'audio', episodeId);
+  const outputDir = path.join(root, 'shows', episodeId, 'audio');
   await mkdir(outputDir, { recursive: true });
 
   for (const segment of narration.segments || []) {
@@ -42,7 +42,7 @@ for (const file of files) {
 
     const outputPath = path.join(outputDir, `${segment.id}.mp3`);
     if (!force) {
-      try { await access(outputPath); skipped++; console.log(`↷ Exists: audio/${episodeId}/${segment.id}.mp3 (use --force to replace)`); continue; }
+      try { await access(outputPath); skipped++; console.log(`↷ Exists: shows/${episodeId}/audio/${segment.id}.mp3 (use --force to replace)`); continue; }
       catch {}
     }
 
