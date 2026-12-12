@@ -80,16 +80,17 @@ Generate episode MP3 files (after configuring a protected Azure Speech resource)
 node scripts/generate-audio.mjs mono-news-001
 ```
 
-The generator reads credentials only from local environment variables `SPEECH_KEY` and `SPEECH_REGION`; do not commit secrets. MP3 files are written beside each episode at `shows/<episode-id>/audio/`, matching the player’s relative audio URLs. Existing audio files are skipped unless `--force` is supplied.
+The generator reads credentials only from local environment variables `SPEECH_KEY` and `SPEECH_REGION`; do not commit secrets. MP3 files are written beside each episode at `shows/<episode-id>/audio/`, matching the player’s relative audio URLs. Existing audio files are skipped unless `--force` is supplied. Check which scenes are ready with `node scripts/report-audio-readiness.mjs`.
 
 Run the checks locally before publishing:
 
 ```bash
 node scripts/build-knowledge.mjs
 node scripts/validate-library.mjs
+node scripts/report-audio-readiness.mjs
 ```
 
-GitHub Actions runs the same checks on pushes to `main` and pull requests. It verifies catalog structure, unique IDs, local episode paths, and consistency between published episodes and the Mono AI archive. It also checks that the generated knowledge file is committed.
+GitHub Actions runs the same checks on pushes to `main` and pull requests. It verifies catalog structure, unique IDs, local episode paths, voice assignments, narration segments, audio paths, and consistency between published episodes and the Mono AI archive. It also reports which narration MP3 assets are still pending. It also checks that the generated knowledge file is committed.
 
 ## Current Mono AI capability
 
