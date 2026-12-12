@@ -188,6 +188,7 @@ $('#modal').addEventListener('click',e=>{if(e.target===$('#modal'))closePlayer()
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#downloadsModal').classList.contains('open'))closeDownloads();else closePlayer();}});
 
 const DB_NAME='mono-tv-library', DB_VERSION=1, STORE='episodes';
+const MAX_OFFLINE_LIBRARY_BYTES=80*1024*1024;
 let libraryPromise=null;
 function openLibrary(){
  if(libraryPromise)return libraryPromise;
@@ -265,6 +266,12 @@ async function saveShow(id,button){
   let html=await episodeBlob.text();
   if(!/<html[\s>]/i.test(html))throw new Error('Файл выпуска не похож на HTML-документ');
   html=await embedOfflineAudio(html,s.id,src);
+  const existing=await allOffline();
+  const previous=existing.find(item=>item.id===s.id);
+  const usedBytes=existing.reduce((sum,item)=>sum+(typeof item.html==='string'?new Blob([item.html]).size:0),0);
+  const previousBytes=previous&&typeof previous.html==='string'?new Blob([previous.html]).size:0;
+  const nextBytes=new Blob([html]).size;
+  if(usedBytes-previousBytes+nextBytes>MAX_OFFLINE_LIBRARY_BYTES)throw new Error('Офлайн-библиотека достигла лимита 80 МБ. Удали несколько сохранённых выпусков и повтори попытку.');
   const db=await openLibrary();
   await new Promise((resolve,reject)=>{
    const tx=db.transaction(STORE,'readwrite');
