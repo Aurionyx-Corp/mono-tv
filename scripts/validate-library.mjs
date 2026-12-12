@@ -195,6 +195,7 @@ if (!audioGenerator.includes('async function readLimitedAudio(response, maxBytes
 if (!audioGenerator.includes('readLimitedAudio(response, 8 * 1024 * 1024)')) fail('TTS generator must cap generated MP3 response size');
 if (!audioGenerator.includes('if (!scene) throw')) fail('TTS generator must reject narration scenes missing from voice map');
 if (!audioGenerator.includes('segment.text.length > 5000')) fail('TTS generator must cap narration segment length');
+if (audioGenerator.includes('response.text()')) fail('TTS generator must not buffer an unbounded provider error response');
 
 if (process.exitCode) process.exit(process.exitCode);
 console.log(`✓ Catalog valid: ${publishedIds.size} published episode(s), ${knowledgeIds.size} indexed episode(s).`);
