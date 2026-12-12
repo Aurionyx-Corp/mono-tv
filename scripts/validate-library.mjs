@@ -174,6 +174,13 @@ for (const htmlFile of ['index.html', 'mono-ai.html']) {
       if (!html.includes('activeShowId!==id')) fail('Player must ignore stale asynchronous episode loads');
     }
     if (htmlFile === 'mono-ai.html') {
+      if (!html.includes('async function readJsonLimited(response,maxBytes)')) fail('Mono AI must bound archive JSON downloads before parsing');
+      if (!html.includes('readJsonLimited(m,1024*1024)') || !html.includes('readJsonLimited(k,4*1024*1024)')) fail('Mono AI manifest and knowledge downloads must use explicit byte limits');
+      if (!html.includes('credentials:\'omit\',redirect:\'error\'')) fail('Mono AI archive fetches must omit credentials and reject redirects');
+      if (!html.includes('raw.length>220000')) fail('Mono AI must bound locally restored chat history before parsing');
+      if (!html.includes('role="log" aria-live="polite"')) fail('Mono AI chat must expose accessible live conversation updates');
+      if (!html.includes('id="status" role="status" aria-live="polite"')) fail('Mono AI archive status must be announced accessibly');
+      if (html.includes('const asksForNames=')) fail('Mono AI must not use a hard-coded episode-specific answer for follow-up questions');
       if (!html.includes('return u.origin===location.origin?u.href:null')) fail('Mono AI source links must stay on the app origin');
       if (!html.includes('const relative=ep.src.slice(2)')) fail('Mono AI must validate relative episode paths without rejecting the ./ prefix');
       if (!html.includes('indexed.size!==knowledge.episodes.length')) fail('Mono AI must reject duplicate knowledge episode IDs');
