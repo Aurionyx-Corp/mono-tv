@@ -24,9 +24,16 @@ for (const show of manifest.shows || []) {
   ids.add(show.id);
   if (!/^[a-z0-9][a-z0-9-]*$/i.test(show.id)) fail(`Unsafe episode id: ${show.id}`);
   if (show.status === 'СКРЫТ') continue;
-  if (/^https?:\/\//i.test(show.src)) continue;
-  const relative = show.src.replace(/^\.\//, '');
-  if (relative.startsWith('/') || relative.split('/').includes('..')) { fail(`Unsafe source path for ${show.id}: ${show.src}`); continue; }
+  if (typeof show.src !== 'string' || !show.src.startsWith('./shows/') || show.src.includes('\\') || /[?#]/.test(show.src)) {
+    fail(`Episode source must be a clean relative path under ./shows/: ${show.src}`);
+    continue;
+  }
+  const relative = show.src.slice(2);
+  const segments = relative.split('/');
+  if (segments.some(part => !part || part === '.' || part === '..') || segments[1] !== show.id) {
+    fail(`Unsafe or mismatched source path for ${show.id}: ${show.src}`);
+    continue;
+  }
   try { await access(path.join(root, relative)); }
   catch { fail(`Episode file not found for ${show.id}: ${relative}`); }
 }
@@ -121,6 +128,12 @@ for (const episode of knowledge.episodes || []) {
 for (const htmlFile of ['index.html', 'mono-ai.html']) {
   try {
     const html = await readFile(path.join(root, htmlFile), 'utf8');
+    if (htmlFile === 'index.html') {
+      const playerTag = html.match(/<iframe\\b[^>]*id=["']playerFrame["'][^>]*>/i)?.[0] || '';
+      if (!/\\bsandbox=["'][^"']*allow-scripts/i.test(playerTag)) fail('Episode player iframe must be sandboxed');
+      if (/\\ballow-same-origin\\b/i.test(playerTag)) fail('Episode player iframe must not grant same-origin access');
+      if (!html.includes('function safeEpisodeUrl(')) fail('Episode URLs must be restricted to the app origin');
+    }
     const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
     for (let index = 0; index < scripts.length; index++) {
       const source = scripts[index][1].trim().replace(/^import\s+.*?;\s*/gm, '');
