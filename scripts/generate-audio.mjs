@@ -14,7 +14,7 @@ const force = process.argv.includes('--force');
 const requestedId = process.argv.slice(2).find(value => !value.startsWith('--'));
 if (requestedId && !/^[a-z0-9][a-z0-9-]*$/i.test(requestedId)) throw new Error('Episode ID must contain only letters, numbers, and hyphens.');
 const narrationDir = path.resolve(root, 'data/narration');
-const files = requestedId ? [`${requestedId}.json`] : (await readdir(narrationDir)).filter(file => /^[a-z0-9][a-z0-9-]*\\.json$/i.test(file));
+const files = requestedId ? [`${requestedId}.json`] : (await readdir(narrationDir)).filter(file => /^[a-z0-9][a-z0-9-]*\.json$/i.test(file));
 const endpoint = `https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`;
 const outputFormat = 'audio-24khz-160kbitrate-mono-mp3';
 const escapeXml = value => String(value).replace(/[&<>"']/g, char => ({
@@ -70,7 +70,14 @@ for (const file of files) {
     }
     const audio = Buffer.from(await response.arrayBuffer());
     if (audio.length < 100) throw new Error(`Speech provider returned an unexpectedly small audio file for ${segment.id}`);
-    await writeFile(outputPath, audio);
+    const temporaryPath = `${outputPath}.${process.pid}.tmp`;
+    try {
+      await writeFile(temporaryPath, audio, { flag: 'wx' });
+      await rename(temporaryPath, outputPath);
+    } catch (error) {
+      try { await (await import('node:fs/promises')).unlink(temporaryPath); } catch {}
+      throw error;
+    }
     generated++;
     console.log(`✓ Generated ${displayPath} (${audio.length} bytes)`);
   }
