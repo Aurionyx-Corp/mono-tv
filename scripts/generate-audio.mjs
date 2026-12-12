@@ -1,0 +1,72 @@
+import { access, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+const root = process.cwd();
+const key = process.env.SPEECH_KEY || process.env.AZURE_SPEECH_KEY;
+const region = process.env.SPEECH_REGION || process.env.AZURE_SPEECH_REGION;
+if (!key || !region) {
+  console.error('Set SPEECH_KEY and SPEECH_REGION in your local environment. Never commit these values.');
+  process.exit(1);
+}
+
+const voiceCast = JSON.parse(await readFile(path.join(root, 'data/voice-cast.json'), 'utf8'));
+const force = process.argv.includes('--force');
+const requestedId = process.argv.slice(2).find(value => !value.startsWith('--'));
+const narrationDir = path.join(root, 'data/narration');
+const files = requestedId ? [`${requestedId}.json`] : (await readdir(narrationDir)).filter(file => file.endsWith('.json'));
+const endpoint = `https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`;
+const outputFormat = 'audio-24khz-160kbitrate-mono-mp3';
+const escapeXml = value => String(value).replace(/[&<>"']/g, char => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;'
+}[char]));
+
+let generated = 0, skipped = 0;
+for (const file of files) {
+  const narration = JSON.parse(await readFile(path.join(narrationDir, file), 'utf8'));
+  const episodeId = narration.episodeId;
+  if (!episodeId || !/^[a-z0-9][a-z0-9-]*$/i.test(episodeId)) throw new Error(`Invalid episode ID in ${file}`);
+  const episodeVoices = voiceCast.episodes?.[episodeId];
+  if (!episodeVoices || !Array.isArray(episodeVoices.scenes)) throw new Error(`No voice-cast scene map for ${episodeId}`);
+  const sceneMap = new Map(episodeVoices.scenes.map(scene => [scene.id, scene]));
+  const outputDir = path.join(root, 'audio', episodeId);
+  await mkdir(outputDir, { recursive: true });
+
+  for (const segment of narration.segments || []) {
+    if (!segment.id || !/^[a-z0-9][a-z0-9-]*$/i.test(segment.id) || !segment.text) {
+      throw new Error(`Invalid narration segment in ${file}`);
+    }
+    const scene = sceneMap.get(segment.id);
+    const voiceId = segment.voiceId || scene?.voice || episodeVoices.defaultVoice || voiceCast.voices?.male?.id;
+    const voice = Object.values(voiceCast.voices || {}).find(item => item.id === voiceId);
+    if (!voice?.providerVoice) throw new Error(`Voice "${voiceId}" is not configured for ${episodeId}/${segment.id}`);
+
+    const outputPath = path.join(outputDir, `${segment.id}.mp3`);
+    if (!force) {
+      try { await access(outputPath); skipped++; console.log(`↷ Exists: audio/${episodeId}/${segment.id}.mp3 (use --force to replace)`); continue; }
+      catch {}
+    }
+
+    const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${escapeXml(narration.locale || voiceCast.locale || 'ru-RU')}"><voice name="${escapeXml(voice.providerVoice)}">${escapeXml(segment.text)}</voice></speak>`;
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Ocp-Apim-Subscription-Key': key,
+        'Content-Type': 'application/ssml+xml',
+        'X-Microsoft-OutputFormat': outputFormat,
+        'User-Agent': 'MonoTV-AudioGenerator'
+      },
+      body: ssml,
+      signal: AbortSignal.timeout(60000)
+    });
+    if (!response.ok) {
+      const detail = (await response.text()).slice(0, 500);
+      throw new Error(`Speech request failed for ${episodeId}/${segment.id}: HTTP ${response.status} ${detail}`);
+    }
+    const audio = Buffer.from(await response.arrayBuffer());
+    if (audio.length < 100) throw new Error(`Speech provider returned an unexpectedly small audio file for ${segment.id}`);
+    await writeFile(outputPath, audio);
+    generated++;
+    console.log(`✓ Generated audio/${episodeId}/${segment.id}.mp3 (${audio.length} bytes)`);
+  }
+}
+console.log(`Finished. Generated: ${generated}; already present: ${skipped}.`);
