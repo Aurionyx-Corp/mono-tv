@@ -48,7 +48,7 @@ for (const episode of knowledge.episodes || []) {
 for (const htmlFile of ['index.html', 'mono-ai.html']) {
   try {
     const html = await readFile(path.join(root, htmlFile), 'utf8');
-    const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+    const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
     for (let index = 0; index < scripts.length; index++) {
       const source = scripts[index][1].trim();
       if (!source) continue;
