@@ -133,6 +133,13 @@ for (const htmlFile of ['index.html', 'mono-ai.html']) {
       if (/\bsandbox=["'][^"']*allow-scripts/i.test(playerTag) === false) fail('Episode player iframe must be sandboxed');
       if (/\ballow-same-origin\b/i.test(playerTag)) fail('Episode player iframe must not grant same-origin access');
       if (!html.includes('function safeEpisodeUrl(')) fail('Episode URLs must be restricted to the app origin');
+      if (!html.includes('seenIds.has(s.id)') || !html.includes('!safeEpisodeUrl(s.src)')) fail('Runtime catalog validation must reject duplicate IDs and unsafe episode URLs');
+      if (!html.includes('activeShowId!==id')) fail('Player must ignore stale asynchronous episode loads');
+    }
+    if (htmlFile === 'mono-ai.html') {
+      if (!html.includes('return u.origin===location.origin?u.href:null')) fail('Mono AI source links must stay on the app origin');
+      if (!html.includes('indexed.size!==knowledge.episodes.length')) fail('Mono AI must reject duplicate knowledge episode IDs');
+      if (!html.includes('item.text.slice(0,4000)')) fail('Mono AI history entries must be length-limited');
     }
     const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
     for (let index = 0; index < scripts.length; index++) {
