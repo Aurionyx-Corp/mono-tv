@@ -68,7 +68,7 @@ import { findInArchive } from './assets/mono-ai-search.mjs';
 const HISTORY_KEY='mono-ai-chat-v1';
 let episodes=[],lastEpisode=null,ready=false;
 const $=s=>document.querySelector(s);
-function safeEpisodeUrl(ep){try{const u=new URL(ep.src,location.href);return ['http:','https:'].includes(u.protocol)?u.href:null}catch{return null}}
+function safeEpisodeUrl(ep){try{if(typeof ep?.src!=='string'||!ep.src.startsWith('./shows/')||ep.src.includes('\\\\')||/[?#]/.test(ep.src)||ep.src.split('/').some(part=>part==='..'||part==='.'||!part))return null;const u=new URL(ep.src,location.href);return u.origin===location.origin?u.href:null}catch{return null}}
 async function load(){
  try{
   const [m,k]=await Promise.all([fetch('./data/manifest.json',{cache:'no-store'}),fetch('./data/knowledge.json',{cache:'no-store'})]);
@@ -76,9 +76,11 @@ async function load(){
   const manifest=await m.json(),knowledge=await k.json();
   if(!Array.isArray(manifest.shows)||!Array.isArray(knowledge.episodes))throw Error('Некорректная структура архива');
   if(knowledge.policy?.scope!=='published_catalog_materials'||knowledge.policy?.answerOnlyFromSources!==true||knowledge.policy?.showSourceEpisode!==true)throw Error('Политика архива не подтверждена');
-  const published=new Map(manifest.shows.filter(x=>x&&x.status!=='СКРЫТ').map(x=>[x.id,x]));
+  const visible=manifest.shows.filter(x=>x&&x.status!=='СКРЫТ');
+  if(visible.some(x=>typeof x.id!=='string'||!/^[a-z0-9][a-z0-9-]*$/i.test(x.id)||typeof x.title!=='string'||!safeEpisodeUrl(x)))throw Error('Каталог содержит некорректный или небезопасный источник');
+  const published=new Map(visible.map(x=>[x.id,x]));
   const indexed=new Map(knowledge.episodes.map(x=>[x.id,x]));
-  if(published.size!==indexed.size)throw Error('Каталог и база знаний не совпадают');
+  if(published.size!==visible.length||indexed.size!==knowledge.episodes.length||published.size!==indexed.size)throw Error('Каталог и база знаний не совпадают');
   for(const [id,show] of published){
    const item=indexed.get(id),source=String(show.src||'').startsWith('./')?String(show.src).slice(2):String(show.src||'');
    if(!item||item.title!==show.title||(item.category||'')!==(show.category||'')||(item.date||'')!==(show.date||'')||(item.description||'')!==(show.description||'')||item.source!==source)throw Error('Данные выпуска '+id+' не синхронизированы');
@@ -107,22 +109,26 @@ function appendMessage(role,text,source,save=true){
  if(save)persistMessage({role,text,episodeId:source?.ep.id||null,segmentIds:source?.segments.map(s=>s.id)||[]});
 }
 function persistMessage(message){
- try{const history=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');history.push(message);localStorage.setItem(HISTORY_KEY,JSON.stringify(history.slice(-40)));}catch(e){}
+ try{const stored=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]'),history=Array.isArray(stored)?stored:[];history.push({...message,text:String(message.text||'').slice(0,4000)});localStorage.setItem(HISTORY_KEY,JSON.stringify(history.slice(-40)));}catch(e){}
 }
 function restoreHistory(){
  try{
   const history=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');if(!Array.isArray(history))return;
   for(const item of history.slice(-40)){
+   if(!item||!['user','assistant'].includes(item.role)||typeof item.text!=='string')continue;
    const ep=episodes.find(x=>x.id===item.episodeId);
-   const segments=ep?(item.segmentIds||[]).map(id=>ep.segments.find(s=>s.id===id)).filter(Boolean):[];
-   appendMessage(item.role==='user'?'user':'assistant',String(item.text||''),ep&&segments.length?{ep,segments}:null,false);
+   const segmentIds=Array.isArray(item.segmentIds)?item.segmentIds.filter(id=>typeof id==='string').slice(0,8):[];
+   const segments=ep?segmentIds.map(id=>ep.segments.find(s=>s.id===id)).filter(Boolean):[];
+   appendMessage(item.role,item.text.slice(0,4000),ep&&segments.length?{ep,segments}:null,false);
+   if(ep)lastEpisode=ep;
+  }
    if(ep)lastEpisode=ep;
   }
   if(history.length){$('#suggestions').hidden=true;}
  }catch(e){}
 }
 function ask(q){
- q=q.trim();if(!q||!ready)return;
+q=String(q||'').trim().slice(0,500);if(!q||!ready)return;
  $('#suggestions').hidden=true;
  appendMessage('user',q);$('#question').value='';
  const result=find(q);
