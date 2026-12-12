@@ -147,7 +147,10 @@ for (const htmlFile of ['index.html', 'mono-ai.html']) {
       if (!html.includes('seenIds.has(s.id)') || !html.includes('!safeEpisodeUrl(s.src)')) fail('Runtime catalog validation must reject duplicate IDs and unsafe episode URLs');
       if (!html.includes('async function readLimitedBlob(response,maxBytes)')) fail('Offline downloads must enforce a streaming size limit before buffering the response');
       if (!html.includes('readLimitedBlob(response,5*1024*1024)')) fail('Offline episode downloads must use the bounded reader');
+      if (!html.includes('readLimitedBlob(response,8*1024*1024)')) fail('Offline audio downloads must use the bounded reader');
+      if (!html.includes("if(!reader)throw new Error('Браузер не поддерживает безопасную потоковую загрузку')")) fail('Offline downloads must fail closed when streaming limits cannot be enforced');
       if (!html.includes("contentType.includes('text/html')")) fail('Offline downloads must reject non-HTML episode responses');
+      if (!html.includes("audioType.includes('audio/mpeg')")) fail('Offline audio downloads must accept only MP3 media responses');
       if (!html.includes('activeShowId!==id')) fail('Player must ignore stale asynchronous episode loads');
     }
     if (htmlFile === 'mono-ai.html') {
