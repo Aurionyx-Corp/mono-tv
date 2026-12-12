@@ -26,6 +26,7 @@ jobs:
           node --check scripts/generate-audio.mjs
           node --check scripts/report-audio-readiness.mjs
           node --check scripts/test-mono-ai-search.mjs
+          node --check assets/mono-ai-search.mjs
       - name: Test Mono AI search and conversation context
         run: node scripts/test-mono-ai-search.mjs
       - name: Build knowledge archive
