@@ -14,7 +14,7 @@ The current first Mono News episode uses the male presenter character and Lev.
 
 - `data/voice-cast.json` — provider, locale, voice IDs, playback policy, and per-episode scene assignments.
 - `data/narration/<episode-id>.json` — approved text segments and character/voice assignments.
-- `audio/<episode-id>/<segment-id>.mp3` — intended pre-rendered audio output.
+- `shows/<episode-id>/audio/<segment-id>.mp3` — generated audio stored beside its episode player.
 
 The audio directory is an output target; the first episode's MP3 files have not yet been generated.
 
@@ -43,7 +43,7 @@ Before publication, review:
 
 ## Azure Speech generator
 
-The repository includes `scripts/generate-audio.mjs`. It reads the narration and voice-cast files, requests one MP3 per scene, and writes files under `audio/<episode-id>/`. It uses the Azure Speech REST endpoint, SSML, and the MP3 output format documented by Microsoft.
+The repository includes `scripts/generate-audio.mjs`. It reads the narration and voice-cast files, requests one MP3 per scene, and writes files under `shows/<episode-id>/audio/`. It uses the Azure Speech REST endpoint, SSML, and the MP3 output format documented by Microsoft.
 
 Run it only in a trusted local environment after an authorized Speech resource is configured:
 
