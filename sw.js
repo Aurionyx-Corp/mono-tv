@@ -52,8 +52,12 @@ self.addEventListener('fetch', event => {
             new URL(response.url).origin === self.location.origin &&
             new URL(response.url).pathname === url.pathname &&
             (response.headers.get('content-type') || '').toLowerCase().includes('text/html')) {
-          const cache = await caches.open(CACHE_NAME);
-          await cache.put(scopedCacheKey(url), response.clone());
+          try {
+            const cache = await caches.open(CACHE_NAME);
+            await cache.put(scopedCacheKey(url), response.clone());
+          } catch {
+            // Cache quota or storage failures must not discard a valid live response.
+          }
         }
         return response;
       } catch {
@@ -76,7 +80,11 @@ self.addEventListener('fetch', event => {
       try {
         const response = await fetch(request);
         if (isJsonResponse(response)) {
-          await (await caches.open(CACHE_NAME)).put(scopedCacheKey(url), response.clone());
+          try {
+            await (await caches.open(CACHE_NAME)).put(scopedCacheKey(url), response.clone());
+          } catch {
+            // Keep the network response usable even when persistent storage is unavailable.
+          }
         }
         return response;
       } catch {
