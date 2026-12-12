@@ -142,7 +142,54 @@ const DB_NAME='mono-tv-library', DB_VERSION=1, STORE='episodes';
 function openLibrary(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function getOffline(id){const db=await openLibrary();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly'),req=tx.objectStore(STORE).get(id);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);});}
 async function allOffline(){const db=await openLibrary();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly'),req=tx.objectStore(STORE).getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error);});}
-async function saveShow(id,button){const s=shows.find(x=>x.id===id);if(!s)return;const src=safeUrl(s.src);if(!src){toast('Некорректный адрес выпуска');return;}button.disabled=true;button.textContent='Загрузка…';try{const response=await fetch(src,{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);const html=await response.text();if(!/<html[\s>]/i.test(html))throw new Error('Файл выпуска не похож на HTML-документ');const db=await openLibrary();await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put({id:s.id,title:s.title,category:s.category||'',date:s.date||'',html,savedAt:Date.now(),source:s.src});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});button.textContent='✓ Сохранено';button.classList.add('saved');toast('Выпуск сохранён для офлайн-просмотра');}catch(err){button.textContent='↓ Повторить';toast('Не удалось сохранить: '+err.message);}finally{button.disabled=false;renderDownloads();}}
+async function embedOfflineAudio(html,episodeId,episodeUrl){
+ try{
+  const castResponse=await fetch('./data/voice-cast.json',{cache:'no-store'});
+  if(!castResponse.ok)return html;
+  const cast=await castResponse.json(),scenes=cast.episodes?.[episodeId]?.scenes||[];
+  if(!scenes.length)return html;
+  const embedded=[];
+  for(const scene of scenes){
+   const relative=scene.audio||('./audio/'+scene.id+'.mp3');
+   try{
+    const audioUrl=new URL(relative,episodeUrl);
+    if(audioUrl.origin!==location.origin){embedded.push(relative);continue;}
+    const response=await fetch(audioUrl.href,{cache:'no-store'});
+    if(!response.ok){embedded.push(relative);continue;}
+    const blob=await response.blob(),bytes=new Uint8Array(await blob.arrayBuffer());
+    const id3=bytes.length>=3&&bytes[0]===0x49&&bytes[1]===0x44&&bytes[2]===0x33;
+    const mpeg=bytes.length>=2&&bytes[0]===0xff&&(bytes[1]&0xe0)===0xe0;
+    if(bytes.length<100||(!id3&&!mpeg)){embedded.push(relative);continue;}
+    let binary='';
+    for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,offset+0x8000));
+    embedded.push('data:audio/mpeg;base64,'+btoa(binary));
+   }catch{embedded.push(relative);}
+  }
+  if(!embedded.some(value=>value.startsWith('data:audio/')))return html;
+  return html.replace("const AUDIO_BASE='./audio/';","const AUDIO_BASE='';").replace(/const AUDIO_FILES=\[[\s\S]*?\];/,'const AUDIO_FILES='+JSON.stringify(embedded)+';');
+ }catch{return html;}
+}
+async function saveShow(id,button){
+ const s=shows.find(x=>x.id===id);if(!s)return;
+ const src=safeUrl(s.src);if(!src){toast('Некорректный адрес выпуска');return;}
+ button.disabled=true;button.textContent='Загрузка…';
+ try{
+  const response=await fetch(src,{cache:'no-store'});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  let html=await response.text();
+  if(!/<html[\s>]/i.test(html))throw new Error('Файл выпуска не похож на HTML-документ');
+  html=await embedOfflineAudio(html,s.id,src);
+  const db=await openLibrary();
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction(STORE,'readwrite');
+   tx.objectStore(STORE).put({id:s.id,title:s.title,category:s.category||'',date:s.date||'',html,savedAt:Date.now(),source:s.src});
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
+  });
+  button.textContent='✓ Сохранено';button.classList.add('saved');
+  toast('Выпуск сохранён для офлайн-просмотра');
+ }catch(err){button.textContent='↓ Повторить';toast('Не удалось сохранить: '+err.message);}
+ finally{button.disabled=false;renderDownloads();}
+}
 async function refreshSaveButtons(){try{const saved=await allOffline();const ids=new Set(saved.map(x=>x.id));document.querySelectorAll('[data-save]').forEach(b=>{if(ids.has(b.dataset.save)){b.textContent='✓ Сохранено';b.classList.add('saved');}});}catch(e){}}
 async function renderDownloads(){const list=$('#downloadsList');try{const saved=await allOffline();if(!saved.length){list.innerHTML='<div class="download-empty">Здесь пока нет сохранённых выпусков.<br>Нажми «Сохранить» на карточке передачи.</div>';}else{list.innerHTML=saved.map(s=>'<div class="download-row"><div><strong>'+escapeHTML(s.title)+'</strong><small>'+escapeHTML(s.category)+' · '+new Date(s.savedAt).toLocaleDateString('ru-RU')+'</small></div><div class="download-actions"><button data-open-offline="'+escapeHTML(s.id)+'">Смотреть</button><button data-remove-offline="'+escapeHTML(s.id)+'">Удалить</button></div></div>').join('');list.querySelectorAll('[data-open-offline]').forEach(b=>b.addEventListener('click',()=>{closeDownloads();playShow(b.dataset.openOffline);}));list.querySelectorAll('[data-remove-offline]').forEach(b=>b.addEventListener('click',async()=>{await removeOffline(b.dataset.removeOffline);renderDownloads();refreshSaveButtons();toast('Выпуск удалён из загрузок');}));}const bytes=saved.reduce((n,x)=>n+(new Blob([x.html]).size),0);$('#downloadsSummary').textContent=saved.length+' сохранённых '+plural(saved.length,['выпуск','выпуска','выпусков'])+' · '+formatBytes(bytes)+'. Хранятся в локальной базе данных Mono TV этого браузера.';}catch(err){list.innerHTML='<div class="download-empty">Локальное хранилище недоступно в этом браузере.</div>';}}
 async function removeOffline(id){const db=await openLibrary();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
