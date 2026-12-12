@@ -53,12 +53,18 @@ async function load(){
   restoreHistory();
  }catch(e){$('#status').textContent='Не удалось загрузить архив. Обнови страницу.';}
 }
+function tokenMatches(word,tokens){
+ return tokens.some(token=>{
+  if(token===word)return true;
+  const limit=Math.min(word.length,token.length);
+  let same=0;while(same<limit&&word[same]===token[same])same++;
+  return same>=Math.min(4,Math.max(3,Math.min(word.length,token.length)-1));
+ });
+}
 function searchEpisode(ep,words,question=''){
  const hits=[];
  const questionWords=normalize(question);
- const whoAsked=questionWords.includes('кто');
- const gatheringAsked=questionWords.some(w=>/собрал|встреч|вместе|сбор/.test(w));
- const peopleConcepts=whoAsked&&gatheringAsked?['команда','игрок','участник','персонаж','собрал','сбор','вместе','встреча']:[];
+ const peopleQuestion=questionWords.includes('кто')&&questionWords.some(w=>/собрал|встреч|вместе|сбор/.test(w));
  for(const seg of ep.segments){
   const titleTokens=normalize(ep.title+' '+ep.category+' '+seg.title);
   const bodyTokens=normalize(ep.description+' '+seg.text);
@@ -66,13 +72,18 @@ function searchEpisode(ep,words,question=''){
   let score=0,matched=0;
   for(const word of words){
    let best=0;
-   if(titleTokens.includes(word))best=5;
-   else if(bodyTokens.includes(word))best=3;
-   else if(word.length>4&&allTokens.some(t=>{let n=0;while(n<word.length&&n<t.length&&word[n]===t[n])n++;return n>=4;}))best=1;
+   if(tokenMatches(word,titleTokens))best=6;
+   else if(tokenMatches(word,bodyTokens))best=3;
    if(best){score+=best;matched++;}
   }
-  for(const concept of peopleConcepts){
-   if(allTokens.some(t=>t===concept||t.startsWith(concept)||concept.startsWith(t)))score+=['команда','игрок','участник'].includes(concept)?5:2;
+  if(peopleQuestion){
+   const title=normalize(seg.title).join(' ');
+   const body=bodyTokens.join(' ');
+   if(title.includes('команда'))score+=9;
+   if(title.includes('участники'))score+=8;
+   if(title.includes('встреча'))score+=7;
+   if(body.includes('команда')||body.includes('игрок'))score+=3;
+   if(body.includes('собрались')||body.includes('сборе'))score+=2;
   }
   if(matched)hits.push({ep,seg,score,matched});
  }
@@ -80,14 +91,16 @@ function searchEpisode(ep,words,question=''){
 }
 function find(q){
  const words=normalize(q);if(!words.length)return null;
- const all=episodes.flatMap(ep=>searchEpisode(ep,words,q));
- let pool=all;
+ let pool=episodes.flatMap(ep=>searchEpisode(ep,words,q));
  if(!pool.length&&lastEpisode)pool=searchEpisode(lastEpisode,words,q);
  if(!pool.length)return null;
- pool=pool.filter(h=>h.matched>=Math.max(1,Math.ceil(words.length*.35)));
+ const minimum=Math.max(1,Math.ceil(words.filter(w=>w!=='кто').length*.35));
+ pool=pool.filter(h=>h.matched>=minimum);
  if(!pool.length)return null;
  pool.sort((a,b)=>b.score-a.score||b.matched-a.matched);
- const best=pool[0],top=pool.filter(h=>h.ep.id===best.ep.id&&h.score>=best.score-10).sort((a,b)=>best.ep.segments.indexOf(a.seg)-best.ep.segments.indexOf(b.seg)).slice(0,3);
+ const best=pool[0];
+ const top=pool.filter(h=>h.ep.id===best.ep.id&&h.score>=best.score-5)
+  .sort((a,b)=>best.ep.segments.indexOf(a.seg)-best.ep.segments.indexOf(b.seg)).slice(0,3);
  return{ep:best.ep,segments:top.map(h=>h.seg),text:[...new Set(top.map(h=>h.seg.text))].join(' ')};
 }
 function appendMessage(role,text,source,save=true){
