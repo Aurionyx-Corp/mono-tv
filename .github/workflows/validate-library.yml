@@ -24,9 +24,12 @@ jobs:
           node --check scripts/build-knowledge.mjs
           node --check scripts/validate-library.mjs
           node --check scripts/generate-audio.mjs
+          node --check scripts/report-audio-readiness.mjs
       - name: Build knowledge archive
         run: node scripts/build-knowledge.mjs
       - name: Validate catalog and episode files
         run: node scripts/validate-library.mjs
+      - name: Report audio asset readiness
+        run: node scripts/report-audio-readiness.mjs
       - name: Ensure generated archive is committed
         run: git diff --exit-code -- data/knowledge.json
