@@ -129,9 +129,9 @@ for (const htmlFile of ['index.html', 'mono-ai.html']) {
   try {
     const html = await readFile(path.join(root, htmlFile), 'utf8');
     if (htmlFile === 'index.html') {
-      const playerTag = html.match(/<iframe\\b[^>]*id=["']playerFrame["'][^>]*>/i)?.[0] || '';
-      if (!/\\bsandbox=["'][^"']*allow-scripts/i.test(playerTag)) fail('Episode player iframe must be sandboxed');
-      if (/\\ballow-same-origin\\b/i.test(playerTag)) fail('Episode player iframe must not grant same-origin access');
+      const playerTag = html.match(/<iframe\b[^>]*id=["']playerFrame["'][^>]*>/i)?.[0] || '';
+      if (/\bsandbox=["'][^"']*allow-scripts/i.test(playerTag) === false) fail('Episode player iframe must be sandboxed');
+      if (/\ballow-same-origin\b/i.test(playerTag)) fail('Episode player iframe must not grant same-origin access');
       if (!html.includes('function safeEpisodeUrl(')) fail('Episode URLs must be restricted to the app origin');
     }
     const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
