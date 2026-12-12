@@ -14,5 +14,13 @@ const follow=findInArchive([episode],'А кто именно?',episode);
 assert.ok(follow&&follow.segments.some(s=>s.id==='photo-1'),'contextual follow-up must retain episode context');
 const meeting=findInArchive([episode],'Что было на встрече игроков?');
 assert.ok(meeting&&meeting.segments.some(s=>s.id==='photo-3'),'meeting scene must be included');
+const secondEpisode={id:'mono-news-002',title:'Турнир в городе',category:'Mono News',description:'Новый выпуск.',segments:[
+{id:'intro',title:'Начало турнира',text:'В городе начался турнир.'},
+{id:'team',title:'Участники турнира',text:'В состязании участвовали Алиса и Борис.'}
+]};
+const second=findInArchive([episode,secondEpisode],'Кто собрался на турнире?');
+assert.ok(second&&second.ep.id==='mono-news-002','search must select the matching episode rather than a hard-coded title');
+const names=findInArchive([episode,secondEpisode],'А кто именно?',secondEpisode);
+assert.ok(names&&names.ep.id==='mono-news-002'&&names.text.includes('Алиса и Борис'),'follow-up must return names from the active episode when published');
 assert.equal(findInArchive([episode],'Какая погода завтра?'),null,'unknown question must not invent an answer');
 console.log('✓ Mono AI search tests passed.');
