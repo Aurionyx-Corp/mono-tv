@@ -138,6 +138,7 @@ for (const htmlFile of ['index.html', 'mono-ai.html']) {
     }
     if (htmlFile === 'mono-ai.html') {
       if (!html.includes('return u.origin===location.origin?u.href:null')) fail('Mono AI source links must stay on the app origin');
+      if (!html.includes('const relative=ep.src.slice(2)')) fail('Mono AI must validate relative episode paths without rejecting the ./ prefix');
       if (!html.includes('indexed.size!==knowledge.episodes.length')) fail('Mono AI must reject duplicate knowledge episode IDs');
       if (!html.includes('item.text.slice(0,4000)')) fail('Mono AI history entries must be length-limited');
     }
