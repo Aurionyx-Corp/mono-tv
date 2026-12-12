@@ -47,7 +47,7 @@ for (const file of files) {
     await mkdir(path.dirname(outputPath), { recursive: true });
     const displayPath = path.relative(root, outputPath).split(path.sep).join('/');
     if (!force) {
-      try { await access(outputPath); skipped++; console.log(`↷ Exists: shows/${episodeId}/audio/${segment.id}.mp3 (use --force to replace)`); continue; }
+      try { await access(outputPath); skipped++; console.log(`↷ Exists: ${displayPath} (use --force to replace)`); continue; }
       catch {}
     }
 
