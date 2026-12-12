@@ -1,0 +1,27 @@
+name: Validate Mono TV library
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build knowledge archive
+        run: node scripts/build-knowledge.mjs
+      - name: Validate catalog and episode files
+        run: node scripts/validate-library.mjs
+      - name: Ensure generated archive is committed
+        run: git diff --exit-code -- data/knowledge.json
