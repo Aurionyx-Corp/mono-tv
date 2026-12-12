@@ -80,7 +80,7 @@ Generate episode MP3 files (after configuring a protected Azure Speech resource)
 node scripts/generate-audio.mjs mono-news-001
 ```
 
-The generator reads credentials only from local environment variables `SPEECH_KEY` and `SPEECH_REGION`; do not commit secrets. Existing audio files are skipped unless `--force` is supplied.
+The generator reads credentials only from local environment variables `SPEECH_KEY` and `SPEECH_REGION`; do not commit secrets. MP3 files are written beside each episode at `shows/<episode-id>/audio/`, matching the player’s relative audio URLs. Existing audio files are skipped unless `--force` is supplied.
 
 Run the checks locally before publishing:
 
