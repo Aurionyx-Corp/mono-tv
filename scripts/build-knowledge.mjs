@@ -8,12 +8,14 @@ if (!Array.isArray(manifest.shows)) throw new Error('data/manifest.json must con
 
 const published = manifest.shows.filter(show => show && show.id && show.status !== 'СКРЫТ');
 const episodes = [];
+const sourceFiles = ['data/manifest.json'];
 
 for (const show of published) {
   const narrationPath = `data/narration/${show.id}.json`;
   let narration = null;
   try {
     narration = await readJson(narrationPath);
+    sourceFiles.push(narrationPath);
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
   }
@@ -54,7 +56,7 @@ for (const show of published) {
 
 const knowledge = {
   version: 1,
-  generatedFrom: ['data/manifest.json', ...published.map(show => `data/narration/${show.id}.json`)],
+  generatedFrom: sourceFiles,
   policy: {
     scope: 'published_catalog_materials',
     answerOnlyFromSources: true,
