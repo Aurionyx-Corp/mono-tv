@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "episodeId": "mono-news-001",
+  "locale": "ru-RU",
+  "defaultCharacterId": "mono-news-anchor",
+  "segments": [
+    {
+      "id": "title",
+      "characterId": "mono-news-anchor",
+      "voiceId": "lev",
+      "text": "Всем привет! С вами MonoNews, и это главные новости города Бон!"
+    },
+    {
+      "id": "anchor",
+      "characterId": "mono-news-anchor",
+      "voiceId": "lev",
+      "text": "Сегодня в нашем городе случилось важное событие: все игроки снова собрались вместе, как это было раньше!"
+    },
+    {
+      "id": "photo-1",
+      "characterId": "mono-news-anchor",
+      "voiceId": "lev",
+      "text": "А вот и они. Вся команда города Бон в одном кадре!"
+    },
+    {
+      "id": "photo-2",
+      "characterId": "mono-news-anchor",
+      "voiceId": "lev",
+      "text": "Кролики, слайм и отличное настроение. Вот это команда!"
+    },
+    {
+      "id": "photo-3",
+      "characterId": "mono-news-anchor",
+      "voiceId": "lev",
+      "text": "Давно мы вместе не играли, и вот снова все в сборе. Музыка, яркие цвета и хорошая компания!"
+    },
+    {
+      "id": "photo-4",
+      "characterId": "mono-news-anchor",
+      "voiceId": "lev",
+      "text": "Пусть такие встречи будут почаще. Спасибо каждому, кто пришёл!"
+    },
+    {
+      "id": "outro",
+      "characterId": "mono-news-anchor",
+      "voiceId": "lev",
+      "text": "С вами был MonoNews. Подписывайтесь на канал, чтобы не пропустить новости города Бон. До новых встреч!"
+    }
+  ]
+}
