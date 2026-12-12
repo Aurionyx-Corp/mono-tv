@@ -168,6 +168,9 @@ let activeBlobUrl=null;
 function playShow(id){
  const s=shows.find(x=>x.id===id);if(!s)return;
  activeShowId=id;
+ // Clear the previous episode immediately while IndexedDB resolves.
+ $('#playerFrame').src='about:blank';
+ if(activeBlobUrl){URL.revokeObjectURL(activeBlobUrl);activeBlobUrl=null;}
  $('#playerLabel').textContent='MONO TV  /  '+(s.category||'ORIGINALS').toUpperCase();
  $('#playerTitle').textContent=s.title;$('#playerDescription').textContent=s.description||'';
  $('#modal').classList.add('open');document.body.style.overflow='hidden';syncTelegramBackButton();
@@ -209,8 +212,10 @@ async function embedOfflineAudio(html,episodeId,episodeUrl){
   for(const scene of scenes){
    const relative=scene.audio||('./audio/'+scene.id+'.mp3');
    try{
+    if(typeof scene.id!=='string'||!/^[a-z0-9][a-z0-9-]*$/i.test(scene.id)||relative!=='./audio/'+scene.id+'.mp3'){embedded.push(relative);continue;}
     const audioUrl=new URL(relative,episodeUrl);
-    if(audioUrl.origin!==location.origin){embedded.push(relative);continue;}
+    const expectedAudioPath=new URL('./audio/'+scene.id+'.mp3',episodeUrl);
+    if(audioUrl.origin!==location.origin||audioUrl.pathname!==expectedAudioPath.pathname||audioUrl.search||audioUrl.hash){embedded.push(relative);continue;}
     const response=await fetch(audioUrl.href,{cache:'no-store'});
     const audioType=(response.headers.get('content-type')||'').toLowerCase();
     const audioLength=Number(response.headers.get('content-length')||0);
