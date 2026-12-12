@@ -69,7 +69,7 @@
 <footer class="footer"><span>MONO TV · AURIONYX MEDIA</span><span>ONE PLAYER. ENDLESS STORIES.</span><span id="updatedAt">Медиатека загружается</span></footer>
 </div>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Просмотр выпуска">
- <div class="player"><div class="player-head"><strong id="playerLabel">MONO TV PLAYER</strong><button class="close" onclick="closePlayer()" aria-label="Закрыть">×</button></div><iframe class="player-frame" id="playerFrame" title="Выпуск Mono TV" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe><div class="player-info"><h2 id="playerTitle"></h2><p id="playerDescription"></p><div class="notice">Если выпуск не запускается автоматически, нажми кнопку запуска внутри самой передачи. Это требуется браузеру для разрешения озвучки.</div></div></div>
+ <div class="player"><div class="player-head"><strong id="playerLabel">MONO TV PLAYER</strong><button class="close" onclick="closePlayer()" aria-label="Закрыть">×</button></div><iframe class="player-frame" id="playerFrame" title="Выпуск Mono TV" allow="autoplay; fullscreen; picture-in-picture"></iframe><div class="player-info"><h2 id="playerTitle"></h2><p id="playerDescription"></p><div class="notice">Если выпуск не запускается автоматически, нажми кнопку запуска внутри самой передачи. Это требуется браузеру для разрешения озвучки.</div></div></div>
 </div>
 <div class="downloads-modal" id="downloadsModal" role="dialog" aria-modal="true" aria-label="Мои загрузки"><div class="downloads-panel"><div class="downloads-head"><h2>Мои загрузки</h2><button class="close" id="closeDownloads" aria-label="Закрыть">×</button></div><p class="downloads-sub" id="downloadsSummary">Выпуски хранятся в локальном хранилище этого браузера и доступны без подключения к интернету.</p><div id="downloadsList"><div class="download-empty">Загрузка библиотеки…</div></div></div></div>
 <div class="toast" id="toast"></div>
@@ -82,7 +82,7 @@ function initTelegram(){if(!tg)return;try{tg.ready();tg.expand();tg.setHeaderCol
 function syncTelegramBackButton(){if(!tg)return;const opened=$('#modal').classList.contains('open')||$('#downloadsModal').classList.contains('open');try{if(opened)tg.BackButton.show();else tg.BackButton.hide();}catch(e){}}
 function handleTelegramBack(){if($('#downloadsModal').classList.contains('open'))closeDownloads();else if($('#modal').classList.contains('open'))closePlayer();}
 function escapeHTML(v=''){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function safeUrl(value){try{const u=new URL(value,location.href);return ['http:','https:'].includes(u.protocol)?u.href:null}catch{return null}}
+function safeUrl(value){if(!value||!String(value).trim())return null;try{const u=new URL(value,location.href);return ['http:','https:'].includes(u.protocol)?u.href:null}catch{return null}}
 function scrollToShows(){$('#catalog').scrollIntoView({behavior:'smooth'});}
 function toast(message){const t=$('#toast');t.textContent=message;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2300);}
 function renderFilters(){
