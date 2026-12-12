@@ -99,4 +99,5 @@ Mono AI is currently a client-side archive search with a chat interface and loca
 ## Platform planning documents
 
 - [Editorial platform, roles, security, backups, and API boundary](docs/EDITORIAL-PLATFORM.md)
+- [Editorial content contract and controlled publication flow](docs/EDITORIAL-CONTENT-CONTRACT.md)
 - [Character voice casting and audio pipeline](docs/VOICE-PIPELINE.md)
