@@ -72,7 +72,7 @@ function searchEpisode(ep,words,question=''){
    if(best){score+=best;matched++;}
   }
   for(const concept of peopleConcepts){
-   if(allTokens.some(t=>t===concept||t.startsWith(concept)||concept.startsWith(t)))score+=3;
+   if(allTokens.some(t=>t===concept||t.startsWith(concept)||concept.startsWith(t)))score+=['команда','игрок','участник'].includes(concept)?5:2;
   }
   if(matched)hits.push({ep,seg,score,matched});
  }
@@ -87,7 +87,7 @@ function find(q){
  pool=pool.filter(h=>h.matched>=Math.max(1,Math.ceil(words.length*.35)));
  if(!pool.length)return null;
  pool.sort((a,b)=>b.score-a.score||b.matched-a.matched);
- const best=pool[0],top=pool.filter(h=>h.ep.id===best.ep.id&&h.score>=best.score-2).slice(0,3);
+ const best=pool[0],top=pool.filter(h=>h.ep.id===best.ep.id&&h.score>=best.score-8).slice(0,3);
  return{ep:best.ep,segments:top.map(h=>h.seg),text:[...new Set(top.map(h=>h.seg.text))].join(' ')};
 }
 function appendMessage(role,text,source,save=true){
