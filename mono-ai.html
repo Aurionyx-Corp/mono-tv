@@ -55,18 +55,25 @@ async function load(){
 }
 function searchEpisode(ep,words,question=''){
  const hits=[];
+ const questionWords=normalize(question);
+ const whoAsked=questionWords.includes('кто');
+ const gatheringAsked=questionWords.some(w=>/собрал|встреч|вместе|сбор/.test(w));
+ const peopleConcepts=whoAsked&&gatheringAsked?['команда','игрок','участник','персонаж','собрал','сбор','вместе','встреча']:[];
  for(const seg of ep.segments){
   const titleTokens=normalize(ep.title+' '+ep.category+' '+seg.title);
   const bodyTokens=normalize(ep.description+' '+seg.text);
+  const allTokens=[...titleTokens,...bodyTokens];
   let score=0,matched=0;
   for(const word of words){
    let best=0;
    if(titleTokens.includes(word))best=5;
    else if(bodyTokens.includes(word))best=3;
-   else if(word.length>4&&[...titleTokens,...bodyTokens].some(t=>{let n=0;while(n<word.length&&n<t.length&&word[n]===t[n])n++;return n>=4;}))best=1;
+   else if(word.length>4&&allTokens.some(t=>{let n=0;while(n<word.length&&n<t.length&&word[n]===t[n])n++;return n>=4;}))best=1;
    if(best){score+=best;matched++;}
   }
-  if(/\bкто\b/i.test(question)&&/команд|игрок|участник|персонаж|собрал/.test(normalize(seg.title+' '+seg.text).join(' ')))score+=3;
+  for(const concept of peopleConcepts){
+   if(allTokens.some(t=>t===concept||t.startsWith(concept)||concept.startsWith(t)))score+=3;
+  }
   if(matched)hits.push({ep,seg,score,matched});
  }
  return hits;
