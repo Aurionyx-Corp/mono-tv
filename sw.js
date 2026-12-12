@@ -20,7 +20,12 @@ function isJsonResponse(response) {
 }
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    // Cache each shell resource independently: one missing optional asset must not
+    // prevent the entire offline shell from installing.
+    await Promise.allSettled(APP_SHELL.map(path => cache.add(path)));
+  })());
   self.skipWaiting();
 });
 
