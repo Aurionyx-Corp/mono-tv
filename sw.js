@@ -38,10 +38,12 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       try {
         const response = await fetch(request);
-        if (response.ok) (await caches.open(CACHE_NAME)).put(request, response.clone());
+        const cacheKey = new Request(url.origin + url.pathname);
+        if (response.ok) (await caches.open(CACHE_NAME)).put(cacheKey, response.clone());
         return response;
       } catch {
-        return (await caches.match(request)) || Response.error();
+        const cacheKey = new Request(url.origin + url.pathname);
+        return (await caches.match(cacheKey)) || Response.error();
       }
     })());
   }
