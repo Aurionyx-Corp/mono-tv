@@ -22,6 +22,26 @@
 
 @media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{min-height:370px}}@media(max-width:580px){.shell{padding:13px 13px 38px}.topbar{margin-bottom:17px;height:55px}.brand{font-size:13px}.brandmark{width:36px;height:36px}.top-actions .navbtn:first-child{display:none}.top-actions .navbtn#downloadsBtn{display:inline-flex;padding:9px 12px;font-size:10px}.hero{min-height:420px;border-radius:25px;padding:23px;background-position:58% center}.hero h1{font-size:48px}.hero p{font-size:12px}.section{margin-top:35px}.grid{grid-template-columns:1fr;gap:12px}.poster{aspect-ratio:16/8}.card-body{padding:14px}.footer{flex-direction:column}.player{border-radius:18px}.player-frame{height:58vh}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Refined control language: compact surfaces, never stretched pill controls. */
+.top-actions{gap:9px}.navbtn,.iconbtn{border-radius:12px;transition:background .2s,border-color .2s,transform .2s}
+.primary,.secondary{border-radius:13px;min-height:48px;padding:13px 19px}
+.filter{border-radius:10px;padding:9px 13px}
+.filter.active{box-shadow:0 5px 18px #a99aff20}
+.catalog-tools{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 15px}
+.search-field{display:flex;align-items:center;gap:10px;width:min(520px,100%);min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:13px;background:#ffffff08;color:#aeb8c9}
+.search-field:focus-within{border-color:#c8bcff80;box-shadow:0 0 0 3px #b8a7ff12}
+.search-field span{font-size:22px;line-height:1;color:#c8bcff}
+.search-field input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:12px}
+.search-field input::placeholder{color:#7e899d}
+.catalog-hint{font-size:9px;letter-spacing:.16em;font-weight:800;color:#778398}
+.save-btn,.download-actions button{border-radius:9px}
+.play-mini{border-radius:10px}
+.close{border-radius:11px}
+.toast{border-radius:12px}
+.iconbtn:focus-visible,.navbtn:focus-visible,.primary:focus-visible,.secondary:focus-visible,.filter:focus-visible,.save-btn:focus-visible,.search-field:focus-within{outline:2px solid #c8bcff;outline-offset:3px}
+@media(max-width:580px){.catalog-tools{align-items:stretch;flex-direction:column;gap:8px}.catalog-hint{display:none}.search-field{width:100%}.primary,.secondary{min-height:45px;padding:12px 14px}.hero-buttons{gap:9px}}
+
 </style>
 </head>
 <body>
@@ -41,6 +61,7 @@
 </section>
 <section class="section" id="catalog">
  <div class="section-head"><div><h2>В эфире и в архиве</h2><p id="catalogStatus">Подключаем медиатеку…</p></div></div>
+ <div class="catalog-tools"><label class="search-field"><span aria-hidden="true">⌕</span><input id="catalogSearch" type="search" placeholder="Найти выпуск, тему или передачу…" autocomplete="off" aria-label="Поиск по каталогу"></label><span class="catalog-hint">ПОИСК ПО МЕДИАТЕКЕ</span></div>
  <div class="filters" id="filters"><button class="filter active" data-category="all">Все выпуски</button></div>
  <div class="grid" id="shows"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
 </section>
@@ -54,7 +75,7 @@
 <div class="toast" id="toast"></div>
 <script>
 const MANIFEST_URL = './data/manifest.json';
-let shows = [], activeCategory = 'all', featuredId = null;
+let shows = [], activeCategory = 'all', featuredId = null, searchQuery = '';
 const tg = window.Telegram?.WebApp || null;
 const $ = s => document.querySelector(s);
 function initTelegram(){if(!tg)return;try{tg.ready();tg.expand();tg.setHeaderColor('#10131b');tg.setBackgroundColor('#0b0e14');tg.BackButton.onClick(handleTelegramBack);}catch(e){}}
@@ -67,11 +88,12 @@ function toast(message){const t=$('#toast');t.textContent=message;t.classList.ad
 function renderFilters(){
  const categories=['all',...new Set(shows.map(s=>s.category).filter(Boolean))];
  $('#filters').innerHTML=categories.map(c=>'<button class="filter '+(activeCategory===c?'active':'')+'" data-category="'+escapeHTML(c)+'">'+(c==='all'?'Все выпуски':escapeHTML(c))+'</button>').join('');
- $('#filters').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{activeCategory=b.dataset.category;renderFilters();renderShows();}));
+ $('#filters').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(activeCategory===b.dataset.category));b.addEventListener('click',()=>{activeCategory=b.dataset.category;renderFilters();renderShows();});});
 }
 function renderShows(){
- const list=shows.filter(s=>activeCategory==='all'||s.category===activeCategory);
- if(!list.length){$('#shows').innerHTML='<div class="empty">Пока здесь тихо. Новые передачи скоро появятся в эфире.</div>';return;}
+ const query=searchQuery.trim().toLocaleLowerCase('ru-RU');
+ const list=shows.filter(s=>(activeCategory==='all'||s.category===activeCategory)&&(!query||[s.title,s.description,s.category].join(' ').toLocaleLowerCase('ru-RU').includes(query)));
+ if(!list.length){$('#shows').innerHTML='<div class="empty">'+(query?'По этому запросу ничего не найдено. Попробуй изменить формулировку.':'Пока здесь тихо. Новые передачи скоро появятся в эфире.')+'</div>';return;}
  $('#shows').innerHTML=list.map(s=>{
   const poster=safeUrl(s.poster), tag=s.status||'ВЫПУСК', date=s.date||'MONO TV';
   return '<article class="show-card" tabindex="0" role="button" aria-label="Смотреть '+escapeHTML(s.title)+'" data-id="'+escapeHTML(s.id)+'"><div class="poster">'+(poster?'<img loading="lazy" src="'+escapeHTML(poster)+'" alt="">':'<div class="poster-fallback">✦</div>')+'<span class="poster-tag">'+escapeHTML(tag)+'</span></div><div class="card-body"><div class="card-meta">'+escapeHTML(s.category||'AURIONYX ORIGINALS')+'</div><h3>'+escapeHTML(s.title)+'</h3><p>'+escapeHTML(s.description||'Новый выпуск Mono TV.')+'</p><div class="card-bottom"><span>'+escapeHTML(date)+'</span><div class="card-tools"><button class="save-btn" data-save="'+escapeHTML(s.id)+'">↓ Сохранить</button><span class="play-mini">▶</span></div></div></div></article>';
@@ -130,6 +152,7 @@ function closeDownloads(){ $('#downloadsModal').classList.remove('open');documen
 $('#downloadsBtn').addEventListener('click',openDownloads);$('#closeDownloads').addEventListener('click',closeDownloads);$('#downloadsModal').addEventListener('click',e=>{if(e.target===$('#downloadsModal'))closeDownloads();});
 
 $('#refreshBtn').addEventListener('click',()=>loadCatalog().then(()=>toast('Каталог проверен')));
+$('#catalogSearch').addEventListener('input',e=>{searchQuery=e.target.value;renderShows();});
 initTelegram();
 loadCatalog();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
