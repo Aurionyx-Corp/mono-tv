@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mono-tv-shell-v3';
+const CACHE_NAME = 'mono-tv-shell-v4';
 const APP_SHELL = ['./', './index.html', './mono-ai.html', './manifest.webmanifest', './data/manifest.json', './data/knowledge.json'];
 
 self.addEventListener('install', event => {
