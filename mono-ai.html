@@ -68,7 +68,7 @@ import { findInArchive } from './assets/mono-ai-search.mjs';
 const HISTORY_KEY='mono-ai-chat-v1';
 let episodes=[],lastEpisode=null,ready=false;
 const $=s=>document.querySelector(s);
-function safeEpisodeUrl(ep){try{if(typeof ep?.src!=='string'||!ep.src.startsWith('./shows/')||ep.src.includes('\\')||/[?#]/.test(ep.src)||ep.src.split('/').some(part=>part==='..'||part==='.'||!part))return null;const u=new URL(ep.src,location.href);return u.origin===location.origin?u.href:null}catch{return null}}
+function safeEpisodeUrl(ep){try{if(typeof ep?.src!=='string'||!ep.src.startsWith('./shows/')||ep.src.includes('\\')||/[?#]/.test(ep.src))return null;const relative=ep.src.slice(2);if(relative.split('/').some(part=>part==='..'||part==='.'||!part))return null;const u=new URL(ep.src,location.href);return u.origin===location.origin?u.href:null}catch{return null}}
 async function load(){
  try{
   const [m,k]=await Promise.all([fetch('./data/manifest.json',{cache:'no-store'}),fetch('./data/knowledge.json',{cache:'no-store'})]);
