@@ -28,8 +28,8 @@ for (const file of files) {
   const episodeVoices = voiceCast.episodes?.[episodeId];
   if (!episodeVoices || !Array.isArray(episodeVoices.scenes)) throw new Error(`No voice-cast scene map for ${episodeId}`);
   const sceneMap = new Map(episodeVoices.scenes.map(scene => [scene.id, scene]));
-  const outputDir = path.join(root, 'shows', episodeId, 'audio');
-  await mkdir(outputDir, { recursive: true });
+  const episodeDir = path.resolve(root, 'shows', episodeId);
+  await mkdir(episodeDir, { recursive: true });
 
   for (const segment of narration.segments || []) {
     if (!segment.id || !/^[a-z0-9][a-z0-9-]*$/i.test(segment.id) || !segment.text) {
@@ -40,7 +40,12 @@ for (const file of files) {
     const voice = Object.values(voiceCast.voices || {}).find(item => item.id === voiceId);
     if (!voice?.providerVoice) throw new Error(`Voice "${voiceId}" is not configured for ${episodeId}/${segment.id}`);
 
-    const outputPath = path.join(outputDir, `${segment.id}.mp3`);
+    const audioRelative = scene?.audio || `./audio/${segment.id}.mp3`;
+    if (path.isAbsolute(audioRelative) || audioRelative.split(/[\\/]+/).includes('..')) throw new Error(`Unsafe audio path for ${episodeId}/${segment.id}`);
+    const outputPath = path.resolve(episodeDir, audioRelative);
+    if (!outputPath.startsWith(episodeDir + path.sep)) throw new Error(`Audio path escapes episode directory for ${episodeId}/${segment.id}`);
+    await mkdir(path.dirname(outputPath), { recursive: true });
+    const displayPath = path.relative(root, outputPath).split(path.sep).join('/');
     if (!force) {
       try { await access(outputPath); skipped++; console.log(`↷ Exists: shows/${episodeId}/audio/${segment.id}.mp3 (use --force to replace)`); continue; }
       catch {}
@@ -66,7 +71,7 @@ for (const file of files) {
     if (audio.length < 100) throw new Error(`Speech provider returned an unexpectedly small audio file for ${segment.id}`);
     await writeFile(outputPath, audio);
     generated++;
-    console.log(`✓ Generated audio/${episodeId}/${segment.id}.mp3 (${audio.length} bytes)`);
+    console.log(`✓ Generated ${displayPath} (${audio.length} bytes)`);
   }
 }
 console.log(`Finished. Generated: ${generated}; already present: ${skipped}.`);
