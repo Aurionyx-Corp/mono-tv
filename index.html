@@ -212,8 +212,10 @@ async function embedOfflineAudio(html,episodeId,episodeUrl){
     const audioUrl=new URL(relative,episodeUrl);
     if(audioUrl.origin!==location.origin){embedded.push(relative);continue;}
     const response=await fetch(audioUrl.href,{cache:'no-store'});
-    if(!response.ok||(response.headers.get('content-type')||'').toLowerCase().includes('text/html')){embedded.push(relative);continue;}
-    const blob=await response.blob(),bytes=new Uint8Array(await blob.arrayBuffer());
+    const audioType=(response.headers.get('content-type')||'').toLowerCase();
+    const audioLength=Number(response.headers.get('content-length')||0);
+    if(!response.ok||!audioType.includes('audio/mpeg')||audioLength>8*1024*1024){embedded.push(relative);continue;}
+    const blob=await readLimitedBlob(response,8*1024*1024),bytes=new Uint8Array(await blob.arrayBuffer());
     const id3=bytes.length>=3&&bytes[0]===0x49&&bytes[1]===0x44&&bytes[2]===0x33;
     const mpeg=bytes.length>=2&&bytes[0]===0xff&&(bytes[1]&0xe0)===0xe0;
     if(bytes.length<100||bytes.length>8*1024*1024||embeddedBytes+bytes.length>24*1024*1024||(!id3&&!mpeg)){embedded.push(relative);continue;}
@@ -229,11 +231,7 @@ async function embedOfflineAudio(html,episodeId,episodeUrl){
 }
 async function readLimitedBlob(response,maxBytes){
  const reader=response.body?.getReader?.();
- if(!reader){
-  const blob=await response.blob();
-  if(blob.size>maxBytes)throw new Error('Выпуск слишком большой для офлайн-сохранения');
-  return blob;
- }
+ if(!reader)throw new Error('Браузер не поддерживает безопасную потоковую загрузку');
  const chunks=[];let total=0;
  try{
   while(true){
