@@ -24,13 +24,13 @@ for (const show of manifest.shows || []) {
   ids.add(show.id);
   if (!/^[a-z0-9][a-z0-9-]*$/i.test(show.id)) fail(`Unsafe episode id: ${show.id}`);
   if (show.status === 'СКРЫТ') continue;
-  if (typeof show.src !== 'string' || !show.src.startsWith('./shows/') || show.src.includes('\\') || /[?#]/.test(show.src)) {
+  if (typeof show.src !== 'string' || !show.src.startsWith('./shows/') || show.src.includes('\\') || /[?#%]/.test(show.src)) {
     fail(`Episode source must be a clean relative path under ./shows/: ${show.src}`);
     continue;
   }
   const relative = show.src.slice(2);
   const segments = relative.split('/');
-  if (segments.some(part => !part || part === '.' || part === '..') || segments[1] !== show.id) {
+  if (segments.some(part => !/^[a-z0-9][a-z0-9._-]*$/i.test(part)) || segments[1] !== show.id) {
     fail(`Unsafe or mismatched source path for ${show.id}: ${show.src}`);
     continue;
   }
