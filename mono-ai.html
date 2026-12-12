@@ -53,7 +53,7 @@ async function load(){
   restoreHistory();
  }catch(e){$('#status').textContent='Не удалось загрузить архив. Обнови страницу.';}
 }
-function searchEpisode(ep,words){
+function searchEpisode(ep,words,question=''){
  const hits=[];
  for(const seg of ep.segments){
   const titleTokens=normalize(ep.title+' '+ep.category+' '+seg.title);
@@ -66,15 +66,15 @@ function searchEpisode(ep,words){
    else if(word.length>4&&[...titleTokens,...bodyTokens].some(t=>{let n=0;while(n<word.length&&n<t.length&&word[n]===t[n])n++;return n>=4;}))best=1;
    if(best){score+=best;matched++;}
   }
-  if(matched)hits.push({ep,seg,score,matched});
+  if(/\\bкто\\b/i.test(question)&&/команд|игрок|участник|персонаж|собрал/.test((titleTokens.concat(bodyTokens)).join(' ')))score+=3;\n  if(matched)hits.push({ep,seg,score,matched});
  }
  return hits;
 }
 function find(q){
  const words=normalize(q);if(!words.length)return null;
- const all=episodes.flatMap(ep=>searchEpisode(ep,words));
+ const all=episodes.flatMap(ep=>searchEpisode(ep,words,q));
  let pool=all;
- if(!pool.length&&lastEpisode)pool=searchEpisode(lastEpisode,words);
+ if(!pool.length&&lastEpisode)pool=searchEpisode(lastEpisode,words,q);
  if(!pool.length)return null;
  pool=pool.filter(h=>h.matched>=Math.max(1,Math.ceil(words.length*.35)));
  if(!pool.length)return null;
