@@ -116,8 +116,24 @@ const MANIFEST_URL = './data/manifest.json';
 let shows = [], activeCategory = 'all', featuredId = null, searchQuery = '', activeShowId = null, dialogReturnFocus = null;
 const tg = window.Telegram?.WebApp || null;
 const $ = s => document.querySelector(s);
-function initTelegram(){if(!tg)return;try{tg.ready();tg.expand();tg.setHeaderColor('#10131b');tg.setBackgroundColor('#0b0e14');tg.BackButton.onClick(handleTelegramBack);}catch(e){}}
-function syncTelegramBackButton(){if(!tg)return;const opened=$('#modal').classList.contains('open')||$('#downloadsModal').classList.contains('open');try{if(opened)tg.BackButton.show();else tg.BackButton.hide();}catch(e){}}
+function telegramSupports(version){
+ if(!tg)return false;
+ const current=String(tg.version||'0').split('.').map(part=>Number.parseInt(part,10)||0);
+ const required=String(version).split('.').map(part=>Number.parseInt(part,10)||0);
+ return (current[0]||0)>(required[0]||0)||((current[0]||0)===(required[0]||0)&&(current[1]||0)>=(required[1]||0));
+}
+function initTelegram(){
+ if(!tg)return;
+ try{tg.ready();tg.expand();}catch(e){}
+ if(!telegramSupports('6.1'))return;
+ try{if(typeof tg.setHeaderColor==='function')tg.setHeaderColor('#10131b');if(typeof tg.setBackgroundColor==='function')tg.setBackgroundColor('#0b0e14');}catch(e){}
+ try{if(tg.BackButton&&typeof tg.BackButton.onClick==='function')tg.BackButton.onClick(handleTelegramBack);}catch(e){}
+}
+function syncTelegramBackButton(){
+ if(!tg||!telegramSupports('6.1')||!tg.BackButton)return;
+ const opened=$('#modal').classList.contains('open')||$('#downloadsModal').classList.contains('open');
+ try{if(opened&&typeof tg.BackButton.show==='function')tg.BackButton.show();else if(typeof tg.BackButton.hide==='function')tg.BackButton.hide();}catch(e){}
+}
 function handleTelegramBack(){if($('#downloadsModal').classList.contains('open'))closeDownloads();else if($('#modal').classList.contains('open'))closePlayer();}
 function escapeHTML(v=''){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function safeUrl(value){if(!value||!String(value).trim())return null;try{const u=new URL(value,location.href);return u.protocol==='https:'||u.origin===location.origin?u.href:null}catch{return null}}
