@@ -53,12 +53,12 @@ If Pages is not enabled yet, the repository source is still ready.
 ## Offline mode
 
 - The web app shell is cached by `sw.js`, so an installed/previously opened app can reopen offline after its first successful load.
-- Each episode can be saved from its catalog card. The HTML is stored in IndexedDB and can be played from **My downloads** without a network connection.
+- Each episode can be saved from its catalog card. The HTML and any available, validated MP3 scene tracks are stored together in IndexedDB; audio tracks are embedded into the saved episode so relative paths continue to work from the offline player. The saved episode can then be opened from **My downloads** without a network connection.
 - Saved episodes can be removed from the downloads library. The app displays an approximate storage total.
 - The current web version stores data inside the browser's origin storage. It is not the same as Android's private native app directory and is not a guarantee against access by a technically advanced device owner. Browser storage may also be cleared by the user or the operating system.
 - For stronger app-level isolation, encrypted storage, and native download management, the same catalog format can later be used by a dedicated Android app.
 
-For reliable offline playback, episode HTML should be self-contained (inline images/media or package all required resources with the episode). The first Mono News HTML episode embeds its visual assets. Reliable voice playback still requires generated MP3 scene files; browser speech synthesis may vary by browser and is not guaranteed inside Telegram Mini App. The current audio readiness report shows which scene files are still pending.
+For reliable offline playback, episode HTML should be self-contained (inline images/media or package all required resources with the episode). The first Mono News HTML episode embeds its visual assets. Its offline save automatically packages generated MP3 scene files when they become available. Reliable voice playback still requires those generated files; browser speech synthesis may vary by browser and is not guaranteed inside Telegram Mini App. The current audio readiness report shows which scene files are still pending.
 
 ## Mono AI knowledge archive
 
