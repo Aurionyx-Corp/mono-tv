@@ -27,6 +27,25 @@
 .orb{border-radius:16px}
 @media(max-width:560px){.chip{border-radius:9px;padding:8px 10px}.back,.clear{border-radius:10px}}
 
+/* Harmony refinement · quick prompts are small editorial tiles, not pill-shaped button trains */
+.actions{align-items:center;gap:7px}
+.back,.clear{min-height:38px;border-radius:11px;padding:9px 12px}
+.suggestions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:9px;margin:14px 0 16px}
+.chip{display:flex;align-items:center;justify-content:flex-start;min-height:50px;width:100%;padding:11px 13px;border-radius:13px;text-align:left;white-space:normal;line-height:1.45;font-size:11px;background:linear-gradient(145deg,#ffffff0b,#ffffff05);transition:transform .2s,border-color .2s,background .2s}
+.chip:hover{transform:translateY(-2px);background:#ffffff0d}
+.chat{border-radius:23px}
+.composer{border-radius:16px}
+@media(max-width:560px){
+ .actions{gap:6px}
+ .back,.clear{min-height:36px;padding:8px 10px}
+ .suggestions{grid-template-columns:1fr 1fr;gap:7px}
+ .chip{min-height:58px;padding:10px;border-radius:11px;font-size:10px}
+}
+@media(max-width:370px){
+ .suggestions{grid-template-columns:1fr}
+ .chip{min-height:45px}
+ .actions .clear{font-size:9px}
+}
 </style>
 </head>
 <body>
@@ -116,23 +135,3 @@ load();
 </script>
 </body>
 </html>
-
-/* Harmony refinement · quick prompts are small editorial tiles, not pill-shaped button trains */
-.actions{align-items:center;gap:7px}
-.back,.clear{min-height:38px;border-radius:11px;padding:9px 12px}
-.suggestions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:9px;margin:14px 0 16px}
-.chip{display:flex;align-items:center;justify-content:flex-start;min-height:50px;width:100%;padding:11px 13px;border-radius:13px;text-align:left;white-space:normal;line-height:1.45;font-size:11px;background:linear-gradient(145deg,#ffffff0b,#ffffff05);transition:transform .2s,border-color .2s,background .2s}
-.chip:hover{transform:translateY(-2px);background:#ffffff0d}
-.chat{border-radius:23px}
-.composer{border-radius:16px}
-@media(max-width:560px){
- .actions{gap:6px}
- .back,.clear{min-height:36px;padding:8px 10px}
- .suggestions{grid-template-columns:1fr 1fr;gap:7px}
- .chip{min-height:58px;padding:10px;border-radius:11px;font-size:10px}
-}
-@media(max-width:370px){
- .suggestions{grid-template-columns:1fr}
- .chip{min-height:45px}
- .actions .clear{font-size:9px}
-}
