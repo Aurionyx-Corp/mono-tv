@@ -16,6 +16,9 @@ try {
   process.exit(1);
 }
 
+const pwaManifest = await readJson('manifest.webmanifest');
+if (!Array.isArray(pwaManifest.icons) || !pwaManifest.icons.some(icon => icon.src === './favicon.svg' && icon.sizes === 'any')) fail('PWA manifest must expose the app icon');
+if (!Array.isArray(pwaManifest.shortcuts) || !pwaManifest.shortcuts.some(item => item.url === './mono-ai.html')) fail('PWA manifest must expose the Mono AI shortcut');
 if (!Array.isArray(manifest.shows)) fail('manifest.shows must be an array');
 const ids = new Set();
 for (const show of manifest.shows || []) {
@@ -156,6 +159,9 @@ for (const htmlFile of ['index.html', 'mono-ai.html']) {
       const playerTag = html.match(/<iframe\b[^>]*id=["']playerFrame["'][^>]*>/i)?.[0] || '';
       if (/\bsandbox=["'][^"']*allow-scripts/i.test(playerTag) === false) fail('Episode player iframe must be sandboxed');
       if (/\ballow-same-origin\b/i.test(playerTag)) fail('Episode player iframe must not grant same-origin access');
+      if (!html.includes("function telegramSupports(version)")) fail('Telegram WebApp optional APIs must be version-gated');
+      if (!html.includes("if(!telegramSupports('6.1'))return;")) fail('Telegram 6.1-only UI APIs must not run on older clients');
+      if (!html.includes("typeof tg.BackButton.show==='function'")) fail('Telegram BackButton methods must be feature-checked');
       if (!html.includes('function safePosterUrl(')) fail('Catalog posters must use trusted HTTPS or local asset paths');
       if (!html.includes('const poster=safePosterUrl(s.poster)')) fail('Catalog rendering must validate poster URLs before insertion');
       if (!html.includes('function safeEpisodeUrl(')) fail('Episode URLs must be restricted to the app origin');
