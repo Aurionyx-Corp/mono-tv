@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mono-tv-shell-v14';
+const CACHE_NAME = 'mono-tv-shell-v15';
 const SCOPE_URL = new URL('./', self.registration.scope);
 const SCOPE_PATH = SCOPE_URL.pathname;
 const INDEX_URL = new URL('index.html', SCOPE_URL);
