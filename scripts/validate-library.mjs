@@ -138,6 +138,12 @@ try {
   if (!serviceWorker.includes("if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE_PATH)) return;")) {
     fail('Service worker must restrict requests to the same origin and application scope');
   }
+  if (!serviceWorker.includes("if (isCatalogData && !url.search)")) {
+    fail('Service worker must not cache query-varied catalog responses under a canonical cache key');
+  }
+  if (!serviceWorker.includes("!url.search && shellPaths.has(url.pathname)")) {
+    fail('Service worker must not cache query-varied navigation responses as canonical shell documents');
+  }
 } catch (error) { fail(`Could not validate sw.js: ${error.message}`); }
 
 for (const htmlFile of ['index.html', 'mono-ai.html']) {
@@ -155,6 +161,8 @@ for (const htmlFile of ['index.html', 'mono-ai.html']) {
       if (!html.includes('readLimitedBlob(response,5*1024*1024)')) fail('Offline episode downloads must use the bounded reader');
       if (!html.includes('readLimitedBlob(response,8*1024*1024)')) fail('Offline audio downloads must use the bounded reader');
       if (!html.includes("if(!reader)throw new Error('Браузер не поддерживает безопасную потоковую загрузку')")) fail('Offline downloads must fail closed when streaming limits cannot be enforced');
+      if (!html.includes("const MAX_OFFLINE_LIBRARY_BYTES=80*1024*1024")) fail('Offline library storage must have a total size cap');
+      if (!html.includes("usedBytes-previousBytes+nextBytes>MAX_OFFLINE_LIBRARY_BYTES")) fail('Offline library size cap must account for replacement records');
       if (!html.includes("contentType.includes('text/html')")) fail('Offline downloads must reject non-HTML episode responses');
       if (!html.includes("audioType.includes('audio/mpeg')")) fail('Offline audio downloads must accept only MP3 media responses');
       if (!html.includes("$('#playerFrame').src='about:blank'")) fail('Player must clear stale episode content before loading another episode');
@@ -177,6 +185,13 @@ for (const htmlFile of ['index.html', 'mono-ai.html']) {
     }
   } catch (error) { fail(`Could not validate ${htmlFile}: ${error.message}`); }
 }
+
+
+const audioGenerator = await readFile(path.join(root, 'scripts/generate-audio.mjs'), 'utf8');
+if (!audioGenerator.includes('async function readLimitedAudio(response, maxBytes)')) fail('TTS generator must bound streamed audio responses');
+if (!audioGenerator.includes('readLimitedAudio(response, 8 * 1024 * 1024)')) fail('TTS generator must cap generated MP3 response size');
+if (!audioGenerator.includes('if (!scene) throw')) fail('TTS generator must reject narration scenes missing from voice map');
+if (!audioGenerator.includes('segment.text.length > 5000')) fail('TTS generator must cap narration segment length');
 
 if (process.exitCode) process.exit(process.exitCode);
 console.log(`✓ Catalog valid: ${publishedIds.size} published episode(s), ${knowledgeIds.size} indexed episode(s).`);
