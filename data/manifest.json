@@ -1,5 +1,16 @@
 {
   "version": 1,
-  "featured": null,
-  "shows": []
+  "featured": "mono-news-001",
+  "shows": [
+    {
+      "id": "mono-news-001",
+      "title": "MonoNews: все игроки города Бон собрались",
+      "description": "Первый выпуск Mono News. Интерактивная новостная история в стиле Minecraft.",
+      "category": "Mono News",
+      "date": "12.12.2026",
+      "status": "ПРЕМЬЕРА",
+      "poster": "",
+      "src": "./shows/mono-news-001/index.html"
+    }
+  ]
 }
