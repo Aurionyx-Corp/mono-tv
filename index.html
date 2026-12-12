@@ -227,6 +227,25 @@ async function embedOfflineAudio(html,episodeId,episodeUrl){
   return html.replace("const AUDIO_BASE='./audio/';","const AUDIO_BASE='';").replace(/const AUDIO_FILES=\[[\s\S]*?\];/,'const AUDIO_FILES='+JSON.stringify(embedded)+';');
  }catch{return html;}
 }
+async function readLimitedBlob(response,maxBytes){
+ const reader=response.body?.getReader?.();
+ if(!reader){
+  const blob=await response.blob();
+  if(blob.size>maxBytes)throw new Error('Выпуск слишком большой для офлайн-сохранения');
+  return blob;
+ }
+ const chunks=[];let total=0;
+ try{
+  while(true){
+   const {done,value}=await reader.read();
+   if(done)break;
+   total+=value.byteLength;
+   if(total>maxBytes){await reader.cancel();throw new Error('Выпуск слишком большой для офлайн-сохранения');}
+   chunks.push(value);
+  }
+ }catch(error){try{await reader.cancel();}catch{}throw error;}
+ return new Blob(chunks,{type:response.headers.get('content-type')||'text/html'});
+}
 async function saveShow(id,button){
  const s=shows.find(x=>x.id===id);if(!s)return;
  const src=safeEpisodeUrl(s.src);if(!src){toast('Адрес выпуска должен вести на Mono TV');return;}
@@ -234,10 +253,11 @@ async function saveShow(id,button){
  try{
   const response=await fetch(src,{cache:'no-store'});
   if(!response.ok)throw new Error('HTTP '+response.status);
+  const contentType=(response.headers.get('content-type')||'').toLowerCase();
+  if(!contentType.includes('text/html'))throw new Error('Сервер вернул не HTML-документ');
   const declaredSize=Number(response.headers.get('content-length')||0);
   if(declaredSize>5*1024*1024)throw new Error('Выпуск слишком большой для офлайн-сохранения');
-  const episodeBlob=await response.blob();
-  if(episodeBlob.size>5*1024*1024)throw new Error('Выпуск слишком большой для офлайн-сохранения');
+  const episodeBlob=await readLimitedBlob(response,5*1024*1024);
   let html=await episodeBlob.text();
   if(!/<html[\s>]/i.test(html))throw new Error('Файл выпуска не похож на HTML-документ');
   html=await embedOfflineAudio(html,s.id,src);
