@@ -1,0 +1,13 @@
+{
+  "id": "./",
+  "name": "Mono TV — AURIONYX Media",
+  "short_name": "Mono TV",
+  "description": "Передачи, новости и авторские выпуски AURIONYX.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0e14",
+  "theme_color": "#10131b",
+  "orientation": "any"
+}
