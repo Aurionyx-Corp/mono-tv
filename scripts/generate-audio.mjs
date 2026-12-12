@@ -101,7 +101,7 @@ for (const file of files) {
       signal: AbortSignal.timeout(60000)
     });
     if (!response.ok) {
-      const detail = (await response.text()).slice(0, 500);
+      const detail = (response.headers.get('content-type') || 'no response detail').slice(0, 120);
       throw new Error(`Speech request failed for ${episodeId}/${segment.id}: HTTP ${response.status} ${detail}`);
     }
     const contentType = (response.headers.get('content-type') || '').toLowerCase();
