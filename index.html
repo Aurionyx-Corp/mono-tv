@@ -113,14 +113,14 @@
 <div class="toast" id="toast"></div>
 <script>
 const MANIFEST_URL = './data/manifest.json';
-let shows = [], activeCategory = 'all', featuredId = null, searchQuery = '';
+let shows = [], activeCategory = 'all', featuredId = null, searchQuery = '', activeShowId = null;
 const tg = window.Telegram?.WebApp || null;
 const $ = s => document.querySelector(s);
 function initTelegram(){if(!tg)return;try{tg.ready();tg.expand();tg.setHeaderColor('#10131b');tg.setBackgroundColor('#0b0e14');tg.BackButton.onClick(handleTelegramBack);}catch(e){}}
 function syncTelegramBackButton(){if(!tg)return;const opened=$('#modal').classList.contains('open')||$('#downloadsModal').classList.contains('open');try{if(opened)tg.BackButton.show();else tg.BackButton.hide();}catch(e){}}
 function handleTelegramBack(){if($('#downloadsModal').classList.contains('open'))closeDownloads();else if($('#modal').classList.contains('open'))closePlayer();}
 function escapeHTML(v=''){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function safeUrl(value){if(!value||!String(value).trim())return null;try{const u=new URL(value,location.href);return ['http:','https:'].includes(u.protocol)?u.href:null}catch{return null}}
+function safeUrl(value){if(!value||!String(value).trim())return null;try{const u=new URL(value,location.href);return u.protocol==='https:'||u.origin===location.origin?u.href:null}catch{return null}}
 function safeEpisodeUrl(value){const url=safeUrl(value);if(!url)return null;try{return new URL(url).origin===location.origin?url:null}catch{return null}}
 function scrollToShows(){$('#catalog').scrollIntoView({behavior:'smooth'});}
 function toast(message){const t=$('#toast');t.textContent=message;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2300);}
@@ -148,8 +148,13 @@ async function loadCatalog(){
   if(!response.ok)throw new Error('HTTP '+response.status);
   const data=await response.json();
   if(!Array.isArray(data.shows))throw new Error('В manifest.json отсутствует массив shows');
-  shows=data.shows.filter(s=>s&&s.id&&s.title&&s.src);
-  featuredId=data.featured||shows[0]?.id||null;
+  const seenIds=new Set();
+  shows=data.shows.filter(s=>{
+   if(!s||typeof s.id!=='string'||!/^[a-z0-9][a-z0-9-]*$/i.test(s.id)||seenIds.has(s.id)||typeof s.title!=='string'||!s.title.trim()||typeof s.src!=='string'||!safeEpisodeUrl(s.src))return false;
+   if(['description','category','date','status','poster'].some(key=>s[key]!==undefined&&typeof s[key]!=='string'))return false;
+   seenIds.add(s.id);return true;
+  });
+  featuredId=shows.some(s=>s.id===data.featured)?data.featured:(shows[0]?.id||null);
   renderFilters();renderShows();
   $('#catalogStatus').textContent=shows.length+' '+plural(shows.length,['передача','передачи','передач'])+' · каталог обновлён';
   $('#updatedAt').textContent='ОБНОВЛЕНО '+new Date().toLocaleDateString('ru-RU');
@@ -162,23 +167,35 @@ function plural(n,forms){const m=n%10,d=n%100;return forms[(m===1&&d!==11)?0:(m>
 let activeBlobUrl=null;
 function playShow(id){
  const s=shows.find(x=>x.id===id);if(!s)return;
+ activeShowId=id;
  $('#playerLabel').textContent='MONO TV  /  '+(s.category||'ORIGINALS').toUpperCase();
  $('#playerTitle').textContent=s.title;$('#playerDescription').textContent=s.description||'';
  $('#modal').classList.add('open');document.body.style.overflow='hidden';syncTelegramBackButton();
  getOffline(id).then(saved=>{
-  if(!$('#modal').classList.contains('open'))return;
+  if(!$('#modal').classList.contains('open')||activeShowId!==id)return;
   if(activeBlobUrl){URL.revokeObjectURL(activeBlobUrl);activeBlobUrl=null;}
   if(saved){activeBlobUrl=URL.createObjectURL(new Blob([saved.html],{type:'text/html;charset=utf-8'}));$('#playerFrame').src=activeBlobUrl;}
   else {const src=safeEpisodeUrl(s.src);if(!src){toast('Адрес выпуска должен вести на Mono TV');closePlayer();return;}$('#playerFrame').src=src;}
- }).catch(()=>{const src=safeEpisodeUrl(s.src);if(src)$('#playerFrame').src=src;else closePlayer();});
+ }).catch(()=>{if(activeShowId!==id||!$('#modal').classList.contains('open'))return;const src=safeEpisodeUrl(s.src);if(src)$('#playerFrame').src=src;else closePlayer();});
 }
 function playFeatured(){if(featuredId)playShow(featuredId);else toast('В каталоге пока нет выпусков');}
-function closePlayer(){$('#modal').classList.remove('open');$('#playerFrame').src='about:blank';if(activeBlobUrl){URL.revokeObjectURL(activeBlobUrl);activeBlobUrl=null;}document.body.style.overflow='';syncTelegramBackButton();}
+function closePlayer(){activeShowId=null;$('#modal').classList.remove('open');$('#playerFrame').src='about:blank';if(activeBlobUrl){URL.revokeObjectURL(activeBlobUrl);activeBlobUrl=null;}document.body.style.overflow='';syncTelegramBackButton();}
 $('#modal').addEventListener('click',e=>{if(e.target===$('#modal'))closePlayer()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#downloadsModal').classList.contains('open'))closeDownloads();else closePlayer();}});
 
 const DB_NAME='mono-tv-library', DB_VERSION=1, STORE='episodes';
-function openLibrary(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+let libraryPromise=null;
+function openLibrary(){
+ if(libraryPromise)return libraryPromise;
+ libraryPromise=new Promise((resolve,reject)=>{
+  const req=indexedDB.open(DB_NAME,DB_VERSION);
+  req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE,{keyPath:'id'});};
+  req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>{db.close();libraryPromise=null;};resolve(db);};
+  req.onerror=()=>{libraryPromise=null;reject(req.error);};
+  req.onblocked=()=>{libraryPromise=null;reject(new Error('Хранилище занято другой вкладкой. Закрой её и повтори попытку.'));};
+ });
+ return libraryPromise;
+}
 async function getOffline(id){const db=await openLibrary();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly'),req=tx.objectStore(STORE).get(id);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);});}
 async function allOffline(){const db=await openLibrary();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly'),req=tx.objectStore(STORE).getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error);});}
 async function embedOfflineAudio(html,episodeId,episodeUrl){
