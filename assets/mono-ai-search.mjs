@@ -22,6 +22,10 @@ export function findInArchive(episodes,question,lastEpisode=null){
  const contextualWho=/кто\s+(именно|там|был|были)|имена\s+(участник|игрок)|как\s+зовут/.test(raw);
  const contextualGathering=/встреч|собрал|вместе|команд/.test(raw);
  const effectiveWords=words.length?words:(contextualWho?['команда','участники']:[]);
+ if(contextualWho&&lastEpisode){
+  const contextualSegments=(lastEpisode.segments||[]).filter(segment=>/команд|участник|встреч/i.test(segment.title||'')).slice(0,2);
+  if(contextualSegments.length)return {ep:lastEpisode,segments:contextualSegments,text:contextualSegments.map(segment=>segment.text).join(' ')};
+ }
  if(!effectiveWords.length&&!contextualGathering)return null;
  const sourceEpisodes=lastEpisode&&(contextualWho||contextualGathering)?[lastEpisode,...episodes.filter(ep=>ep.id!==lastEpisode.id)]:episodes;
  let hits=sourceEpisodes.flatMap(ep=>scoreEpisode(ep,effectiveWords,question));
