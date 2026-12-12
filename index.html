@@ -106,14 +106,14 @@
 </main>
 <footer class="footer"><span>MONO TV · AURIONYX MEDIA</span><span>ONE PLAYER. ENDLESS STORIES.</span><span id="updatedAt">Медиатека загружается</span></footer>
 </div>
-<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Просмотр выпуска">
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="playerLabel">
  <div class="player"><div class="player-head"><strong id="playerLabel">MONO TV PLAYER</strong><button class="close" onclick="closePlayer()" aria-label="Закрыть">×</button></div><iframe class="player-frame" id="playerFrame" title="Выпуск Mono TV" sandbox="allow-scripts allow-forms allow-presentation" referrerpolicy="no-referrer" allow="autoplay; fullscreen; picture-in-picture"></iframe><div class="player-info"><h2 id="playerTitle"></h2><p id="playerDescription"></p><div class="notice">Если выпуск не запускается автоматически, нажми кнопку запуска внутри самой передачи. Это требуется браузеру для разрешения озвучки.</div></div></div>
 </div>
-<div class="downloads-modal" id="downloadsModal" role="dialog" aria-modal="true" aria-label="Мои загрузки"><div class="downloads-panel"><div class="downloads-head"><h2>Мои загрузки</h2><button class="close" id="closeDownloads" aria-label="Закрыть">×</button></div><p class="downloads-sub" id="downloadsSummary">Выпуски хранятся в локальном хранилище этого браузера и доступны без подключения к интернету.</p><div id="downloadsList"><div class="download-empty">Загрузка библиотеки…</div></div></div></div>
+<div class="downloads-modal" id="downloadsModal" role="dialog" aria-modal="true" aria-labelledby="downloadsTitle"><div class="downloads-panel"><div class="downloads-head"><h2 id="downloadsTitle">Мои загрузки</h2><button class="close" id="closeDownloads" aria-label="Закрыть">×</button></div><p class="downloads-sub" id="downloadsSummary">Выпуски хранятся в локальном хранилище этого браузера и доступны без подключения к интернету.</p><div id="downloadsList"><div class="download-empty">Загрузка библиотеки…</div></div></div></div>
 <div class="toast" id="toast"></div>
 <script>
 const MANIFEST_URL = './data/manifest.json';
-let shows = [], activeCategory = 'all', featuredId = null, searchQuery = '', activeShowId = null;
+let shows = [], activeCategory = 'all', featuredId = null, searchQuery = '', activeShowId = null, dialogReturnFocus = null;
 const tg = window.Telegram?.WebApp || null;
 const $ = s => document.querySelector(s);
 function initTelegram(){if(!tg)return;try{tg.ready();tg.expand();tg.setHeaderColor('#10131b');tg.setBackgroundColor('#0b0e14');tg.BackButton.onClick(handleTelegramBack);}catch(e){}}
@@ -174,7 +174,7 @@ function playShow(id){
  if(activeBlobUrl){URL.revokeObjectURL(activeBlobUrl);activeBlobUrl=null;}
  $('#playerLabel').textContent='MONO TV  /  '+(s.category||'ORIGINALS').toUpperCase();
  $('#playerTitle').textContent=s.title;$('#playerDescription').textContent=s.description||'';
- $('#modal').classList.add('open');document.body.style.overflow='hidden';syncTelegramBackButton();
+ dialogReturnFocus=document.activeElement;$('#modal').classList.add('open');document.body.style.overflow='hidden';syncTelegramBackButton();$('#modal .close').focus();
  getOffline(id).then(saved=>{
   if(!$('#modal').classList.contains('open')||activeShowId!==id)return;
   if(activeBlobUrl){URL.revokeObjectURL(activeBlobUrl);activeBlobUrl=null;}
@@ -183,9 +183,19 @@ function playShow(id){
  }).catch(()=>{if(activeShowId!==id||!$('#modal').classList.contains('open'))return;const src=safeEpisodeUrl(s.src);if(src)$('#playerFrame').src=src;else closePlayer();});
 }
 function playFeatured(){if(featuredId)playShow(featuredId);else toast('В каталоге пока нет выпусков');}
-function closePlayer(){activeShowId=null;$('#modal').classList.remove('open');$('#playerFrame').src='about:blank';if(activeBlobUrl){URL.revokeObjectURL(activeBlobUrl);activeBlobUrl=null;}document.body.style.overflow='';syncTelegramBackButton();}
+function closePlayer(){activeShowId=null;$('#modal').classList.remove('open');$('#playerFrame').src='about:blank';if(activeBlobUrl){URL.revokeObjectURL(activeBlobUrl);activeBlobUrl=null;}document.body.style.overflow='';syncTelegramBackButton();const target=dialogReturnFocus;dialogReturnFocus=null;if(target?.isConnected)target.focus();}
 $('#modal').addEventListener('click',e=>{if(e.target===$('#modal'))closePlayer()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#downloadsModal').classList.contains('open'))closeDownloads();else closePlayer();}});
+document.addEventListener('keydown',e=>{
+ const dialog=$('#downloadsModal').classList.contains('open')?$('#downloadsModal'):$('#modal').classList.contains('open')?$('#modal'):null;
+ if(e.key==='Escape'){if($('#downloadsModal').classList.contains('open'))closeDownloads();else if($('#modal').classList.contains('open'))closePlayer();return;}
+ if(e.key==='Tab'&&dialog){
+  const focusable=[...dialog.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),iframe,[tabindex]:not([tabindex="-1"])')].filter(el=>el.offsetParent!==null);
+  if(!focusable.length){e.preventDefault();return;}
+  const first=focusable[0],last=focusable[focusable.length-1];
+  if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+  else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+ }
+ });
 
 const DB_NAME='mono-tv-library', DB_VERSION=1, STORE='episodes';
 const MAX_OFFLINE_LIBRARY_BYTES=80*1024*1024;
@@ -287,8 +297,8 @@ async function refreshSaveButtons(){try{const saved=await allOffline();const ids
 async function renderDownloads(){const list=$('#downloadsList');try{const saved=await allOffline();if(!saved.length){list.innerHTML='<div class="download-empty">Здесь пока нет сохранённых выпусков.<br>Нажми «Сохранить» на карточке передачи.</div>';}else{list.innerHTML=saved.map(s=>'<div class="download-row"><div><strong>'+escapeHTML(s.title)+'</strong><small>'+escapeHTML(s.category)+' · '+new Date(s.savedAt).toLocaleDateString('ru-RU')+'</small></div><div class="download-actions"><button data-open-offline="'+escapeHTML(s.id)+'">Смотреть</button><button data-remove-offline="'+escapeHTML(s.id)+'">Удалить</button></div></div>').join('');list.querySelectorAll('[data-open-offline]').forEach(b=>b.addEventListener('click',()=>{closeDownloads();playShow(b.dataset.openOffline);}));list.querySelectorAll('[data-remove-offline]').forEach(b=>b.addEventListener('click',async()=>{await removeOffline(b.dataset.removeOffline);renderDownloads();refreshSaveButtons();toast('Выпуск удалён из загрузок');}));}const bytes=saved.reduce((n,x)=>n+(new Blob([x.html]).size),0);$('#downloadsSummary').textContent=saved.length+' сохранённых '+plural(saved.length,['выпуск','выпуска','выпусков'])+' · '+formatBytes(bytes)+'. Хранятся в локальной базе данных Mono TV этого браузера.';}catch(err){list.innerHTML='<div class="download-empty">Локальное хранилище недоступно в этом браузере.</div>';}}
 async function removeOffline(id){const db=await openLibrary();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
 function formatBytes(n){if(n<1024)return n+' Б';if(n<1048576)return (n/1024).toFixed(1)+' КБ';return (n/1048576).toFixed(1)+' МБ';}
-function openDownloads(){$('#downloadsModal').classList.add('open');document.body.style.overflow='hidden';syncTelegramBackButton();renderDownloads();}
-function closeDownloads(){ $('#downloadsModal').classList.remove('open');document.body.style.overflow='';syncTelegramBackButton();}
+function openDownloads(){dialogReturnFocus=document.activeElement;$('#downloadsModal').classList.add('open');document.body.style.overflow='hidden';syncTelegramBackButton();$('#closeDownloads').focus();renderDownloads();}
+function closeDownloads(){ $('#downloadsModal').classList.remove('open');document.body.style.overflow='';syncTelegramBackButton();const target=dialogReturnFocus;dialogReturnFocus=null;if(target?.isConnected)target.focus();}
 $('#downloadsBtn').addEventListener('click',openDownloads);$('#closeDownloads').addEventListener('click',closeDownloads);$('#downloadsModal').addEventListener('click',e=>{if(e.target===$('#downloadsModal'))closeDownloads();});
 
 $('#refreshBtn').addEventListener('click',()=>loadCatalog().then(()=>toast('Каталог проверен')));
