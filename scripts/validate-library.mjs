@@ -151,6 +151,9 @@ for (const htmlFile of ['index.html', 'mono-ai.html']) {
       if (!html.includes("if(!reader)throw new Error('Браузер не поддерживает безопасную потоковую загрузку')")) fail('Offline downloads must fail closed when streaming limits cannot be enforced');
       if (!html.includes("contentType.includes('text/html')")) fail('Offline downloads must reject non-HTML episode responses');
       if (!html.includes("audioType.includes('audio/mpeg')")) fail('Offline audio downloads must accept only MP3 media responses');
+      if (!html.includes("$('#playerFrame').src='about:blank'")) fail('Player must clear stale episode content before loading another episode');
+      if (!html.includes("relative!=='./audio/'+scene.id+'.mp3'")) fail('Offline audio must use the exact episode scene audio path');
+      if (!html.includes('audioUrl.pathname!==expectedAudioPath.pathname')) fail('Offline audio URLs must not escape their expected scene path');
       if (!html.includes('activeShowId!==id')) fail('Player must ignore stale asynchronous episode loads');
     }
     if (htmlFile === 'mono-ai.html') {
