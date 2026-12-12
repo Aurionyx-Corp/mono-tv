@@ -49,3 +49,13 @@ In repository Settings → Pages, choose **Deploy from a branch**, select `main`
 `https://aurionyx-corp.github.io/mono-tv/`
 
 If Pages is not enabled yet, the repository source is still ready.
+
+## Offline mode
+
+- The web app shell is cached by `sw.js`, so an installed/previously opened app can reopen offline after its first successful load.
+- Each episode can be saved from its catalog card. The HTML is stored in IndexedDB and can be played from **My downloads** without a network connection.
+- Saved episodes can be removed from the downloads library. The app displays an approximate storage total.
+- The current web version stores data inside the browser's origin storage. It is not the same as Android's private native app directory and is not a guarantee against access by a technically advanced device owner. Browser storage may also be cleared by the user or the operating system.
+- For stronger app-level isolation, encrypted storage, and native download management, the same catalog format can later be used by a dedicated Android app.
+
+For reliable offline playback, episode HTML should be self-contained (inline images/media or package all required resources with the episode). The first Mono News HTML episode is designed around embedded image data and browser speech synthesis.
