@@ -86,3 +86,8 @@ GitHub Actions runs the same checks on pushes to `main` and pull requests. It ve
 ## Current Mono AI capability
 
 Mono AI is currently a client-side archive search with a chat interface and local browser history. It does not call a language model and does not send questions to a server. A real conversational model will require a protected backend; provider credentials must never be placed in this public repository.
+
+## Platform planning documents
+
+- [Editorial platform, roles, security, backups, and API boundary](docs/EDITORIAL-PLATFORM.md)
+- [Character voice casting and audio pipeline](docs/VOICE-PIPELINE.md)
