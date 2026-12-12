@@ -45,8 +45,7 @@ for (const file of files) {
     if (typeof audioRelative !== 'string' || !/^\.\/audio\/[a-z0-9][a-z0-9-]*\.mp3$/i.test(audioRelative)) {
       throw new Error(`Audio output must be an MP3 file inside ./audio for ${episodeId}/${segment.id}`);
     }
-    if (path.basename(audioRelative, '.mp3') !== segment.id) throw new Error(`Audio filename must match scene ID for ${episodeId}/${segment.id}`);
-    const outputPath = path.resolve(episodeDir, audioRelative);
+    if (path.parse(audioRelative).name !== segment.id) throw new Error(`Audio filename must match scene ID for ${episodeId}/${segment.id}`);
     const outputPath = path.resolve(episodeDir, audioRelative);
     if (!outputPath.startsWith(episodeDir + path.sep)) throw new Error(`Audio path escapes episode directory for ${episodeId}/${segment.id}`);
     await mkdir(path.dirname(outputPath), { recursive: true });
