@@ -1,4 +1,4 @@
-import { access, mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, readdir, rename, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const root = process.cwd();
@@ -78,7 +78,7 @@ for (const file of files) {
       await writeFile(temporaryPath, audio, { flag: 'wx' });
       await rename(temporaryPath, outputPath);
     } catch (error) {
-      try { await (await import('node:fs/promises')).unlink(temporaryPath); } catch {}
+      try { await unlink(temporaryPath); } catch {}
       throw error;
     }
     generated++;
