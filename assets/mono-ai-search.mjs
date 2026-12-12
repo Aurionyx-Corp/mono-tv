@@ -5,7 +5,8 @@ function matches(word, tokens) {
 }
 function scoreEpisode(ep,words,question) {
  const q=normalize(question);
- const peopleQuestion=(q.includes('кто')||/кто/.test(String(question).toLocaleLowerCase('ru-RU')))&&q.some(w=>/собрал|встреч|вместе|сбор/.test(w));
+ const rawQuestion=String(question).toLocaleLowerCase('ru-RU');
+ const peopleQuestion=(q.includes('кто')||/кто/.test(rawQuestion))&&(q.some(w=>/собрал|встреч|вместе|сбор/.test(w))||/кто\\s+(именно|там|был|были)/.test(rawQuestion));
  const gatheringQuestion=q.some(w=>/встреч|собрал|сбор|команд/.test(w));
  return (ep.segments||[]).map((segment,index)=>{
   const title=normalize(segment.title),body=normalize(segment.text),meta=normalize([ep.title,ep.category,ep.description].join(' '));
