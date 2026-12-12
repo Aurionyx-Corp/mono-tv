@@ -7,6 +7,8 @@
 <meta name="description" content="Mono TV — медиаплатформа AURIONYX. Выпуски, передачи и архив в одном месте.">
 <link rel="manifest" href="./manifest.webmanifest">
 <title>Mono TV — AURIONYX Media</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -52,7 +54,11 @@
 <script>
 const MANIFEST_URL = './data/manifest.json';
 let shows = [], activeCategory = 'all', featuredId = null;
+const tg = window.Telegram?.WebApp || null;
 const $ = s => document.querySelector(s);
+function initTelegram(){if(!tg)return;try{tg.ready();tg.expand();tg.setHeaderColor('#10131b');tg.setBackgroundColor('#0b0e14');tg.BackButton.onClick(handleTelegramBack);}catch(e){}}
+function syncTelegramBackButton(){if(!tg)return;const opened=$('#modal').classList.contains('open')||$('#downloadsModal').classList.contains('open');try{if(opened)tg.BackButton.show();else tg.BackButton.hide();}catch(e){}}
+function handleTelegramBack(){if($('#downloadsModal').classList.contains('open'))closeDownloads();else if($('#modal').classList.contains('open'))closePlayer();}
 function escapeHTML(v=''){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function safeUrl(value){try{const u=new URL(value,location.href);return ['http:','https:'].includes(u.protocol)?u.href:null}catch{return null}}
 function scrollToShows(){$('#catalog').scrollIntoView({behavior:'smooth'});}
@@ -96,7 +102,7 @@ function playShow(id){
  const s=shows.find(x=>x.id===id);if(!s)return;
  $('#playerLabel').textContent='MONO TV  /  '+(s.category||'ORIGINALS').toUpperCase();
  $('#playerTitle').textContent=s.title;$('#playerDescription').textContent=s.description||'';
- $('#modal').classList.add('open');document.body.style.overflow='hidden';
+ $('#modal').classList.add('open');document.body.style.overflow='hidden';syncTelegramBackButton();
  getOffline(id).then(saved=>{
   if(!$('#modal').classList.contains('open'))return;
   if(activeBlobUrl){URL.revokeObjectURL(activeBlobUrl);activeBlobUrl=null;}
@@ -105,7 +111,7 @@ function playShow(id){
  }).catch(()=>{const src=safeUrl(s.src);if(src)$('#playerFrame').src=src;else closePlayer();});
 }
 function playFeatured(){if(featuredId)playShow(featuredId);else toast('В каталоге пока нет выпусков');}
-function closePlayer(){$('#modal').classList.remove('open');$('#playerFrame').src='about:blank';if(activeBlobUrl){URL.revokeObjectURL(activeBlobUrl);activeBlobUrl=null;}document.body.style.overflow='';}
+function closePlayer(){$('#modal').classList.remove('open');$('#playerFrame').src='about:blank';if(activeBlobUrl){URL.revokeObjectURL(activeBlobUrl);activeBlobUrl=null;}document.body.style.overflow='';syncTelegramBackButton();}
 $('#modal').addEventListener('click',e=>{if(e.target===$('#modal'))closePlayer()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#downloadsModal').classList.contains('open'))closeDownloads();else closePlayer();}});
 
@@ -118,11 +124,12 @@ async function refreshSaveButtons(){try{const saved=await allOffline();const ids
 async function renderDownloads(){const list=$('#downloadsList');try{const saved=await allOffline();if(!saved.length){list.innerHTML='<div class="download-empty">Здесь пока нет сохранённых выпусков.<br>Нажми «Сохранить» на карточке передачи.</div>';}else{list.innerHTML=saved.map(s=>'<div class="download-row"><div><strong>'+escapeHTML(s.title)+'</strong><small>'+escapeHTML(s.category)+' · '+new Date(s.savedAt).toLocaleDateString('ru-RU')+'</small></div><div class="download-actions"><button data-open-offline="'+escapeHTML(s.id)+'">Смотреть</button><button data-remove-offline="'+escapeHTML(s.id)+'">Удалить</button></div></div>').join('');list.querySelectorAll('[data-open-offline]').forEach(b=>b.addEventListener('click',()=>{closeDownloads();playShow(b.dataset.openOffline);}));list.querySelectorAll('[data-remove-offline]').forEach(b=>b.addEventListener('click',async()=>{await removeOffline(b.dataset.removeOffline);renderDownloads();refreshSaveButtons();toast('Выпуск удалён из загрузок');}));}const bytes=saved.reduce((n,x)=>n+(new Blob([x.html]).size),0);$('#downloadsSummary').textContent=saved.length+' сохранённых '+plural(saved.length,['выпуск','выпуска','выпусков'])+' · '+formatBytes(bytes)+'. Хранятся в локальной базе данных Mono TV этого браузера.';}catch(err){list.innerHTML='<div class="download-empty">Локальное хранилище недоступно в этом браузере.</div>';}}
 async function removeOffline(id){const db=await openLibrary();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
 function formatBytes(n){if(n<1024)return n+' Б';if(n<1048576)return (n/1024).toFixed(1)+' КБ';return (n/1048576).toFixed(1)+' МБ';}
-function openDownloads(){$('#downloadsModal').classList.add('open');document.body.style.overflow='hidden';renderDownloads();}
-function closeDownloads(){ $('#downloadsModal').classList.remove('open');document.body.style.overflow='';}
+function openDownloads(){$('#downloadsModal').classList.add('open');document.body.style.overflow='hidden';syncTelegramBackButton();renderDownloads();}
+function closeDownloads(){ $('#downloadsModal').classList.remove('open');document.body.style.overflow='';syncTelegramBackButton();}
 $('#downloadsBtn').addEventListener('click',openDownloads);$('#closeDownloads').addEventListener('click',closeDownloads);$('#downloadsModal').addEventListener('click',e=>{if(e.target===$('#downloadsModal'))closeDownloads();});
 
 $('#refreshBtn').addEventListener('click',()=>loadCatalog().then(()=>toast('Каталог проверен')));
+initTelegram();
 loadCatalog();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 </script>
