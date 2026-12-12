@@ -1,5 +1,5 @@
-const CACHE_NAME = 'mono-tv-shell-v1';
-const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './data/manifest.json'];
+const CACHE_NAME = 'mono-tv-shell-v2';
+const APP_SHELL = ['./', './index.html', './mono-ai.html', './manifest.webmanifest', './data/manifest.json', './data/knowledge.json'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
@@ -24,17 +24,16 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       try {
         const response = await fetch(request);
-        const cache = await caches.open(CACHE_NAME);
-        cache.put('./index.html', response.clone());
+        if (response.ok) (await caches.open(CACHE_NAME)).put(request, response.clone());
         return response;
       } catch {
-        return (await caches.match('./index.html')) || Response.error();
+        return (await caches.match(request)) || (await caches.match('./index.html')) || Response.error();
       }
     })());
     return;
   }
 
-  if (url.pathname.endsWith('/data/manifest.json')) {
+  if (url.pathname.endsWith('/data/manifest.json') || url.pathname.endsWith('/data/knowledge.json')) {
     event.respondWith((async () => {
       try {
         const response = await fetch(request);
