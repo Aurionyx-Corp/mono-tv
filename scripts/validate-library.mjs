@@ -1,4 +1,4 @@
-import { access, readFile } from 'node:fs/promises';
+import { access, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { Script } from 'node:vm';
 
@@ -6,10 +6,11 @@ const root = process.cwd();
 const readJson = async file => JSON.parse(await readFile(path.join(root, file), 'utf8'));
 const fail = message => { console.error(`✖ ${message}`); process.exitCode = 1; };
 
-let manifest, knowledge;
+let manifest, knowledge, voiceCast;
 try {
   manifest = await readJson('data/manifest.json');
   knowledge = await readJson('data/knowledge.json');
+  voiceCast = await readJson('data/voice-cast.json');
 } catch (error) {
   console.error('Could not read catalog JSON:', error.message);
   process.exit(1);
@@ -28,6 +29,43 @@ for (const show of manifest.shows || []) {
   if (relative.startsWith('/') || relative.split('/').includes('..')) { fail(`Unsafe source path for ${show.id}: ${show.src}`); continue; }
   try { await access(path.join(root, relative)); }
   catch { fail(`Episode file not found for ${show.id}: ${relative}`); }
+}
+
+const voiceIds = new Set();
+for (const [kind, voice] of Object.entries(voiceCast.voices || {})) {
+  if (!voice?.id || !voice?.providerVoice) fail(`Voice "${kind}" must define id and providerVoice`);
+  else if (voiceIds.has(voice.id)) fail(`Duplicate voice id: ${voice.id}`);
+  else voiceIds.add(voice.id);
+}
+for (const [episodeId, episodeVoice] of Object.entries(voiceCast.episodes || {})) {
+  if (!Array.isArray(episodeVoice.scenes)) { fail(`Voice map for ${episodeId} must contain scenes`); continue; }
+  const sceneIds = new Set();
+  for (const scene of episodeVoice.scenes) {
+    if (!scene?.id || sceneIds.has(scene.id)) fail(`Invalid or duplicate voice scene in ${episodeId}`);
+    sceneIds.add(scene?.id);
+    if (scene?.voice && !voiceIds.has(scene.voice)) fail(`Unknown voice "${scene.voice}" in ${episodeId}/${scene.id}`);
+  }
+  if (episodeVoice.defaultVoice && !voiceIds.has(episodeVoice.defaultVoice)) fail(`Unknown default voice for ${episodeId}`);
+}
+
+let narrationFiles = [];
+try { narrationFiles = (await readdir(path.join(root, 'data/narration'))).filter(file => file.endsWith('.json')); }
+catch (error) { fail(`Could not read data/narration: ${error.message}`); }
+for (const file of narrationFiles) {
+  try {
+    const narration = await readJson(`data/narration/${file}`);
+    if (!narration.episodeId || !ids.has(narration.episodeId)) fail(`Narration ${file} references an unknown episode`);
+    if (!Array.isArray(narration.segments) || !narration.segments.length) fail(`Narration ${file} has no segments`);
+    const sceneMap = new Map((voiceCast.episodes?.[narration.episodeId]?.scenes || []).map(scene => [scene.id, scene]));
+    const segmentIds = new Set();
+    for (const segment of narration.segments || []) {
+      if (!segment?.id || !segment?.text || segmentIds.has(segment.id)) fail(`Invalid or duplicate narration segment in ${file}`);
+      segmentIds.add(segment?.id);
+      const selectedVoice = segment?.voiceId || sceneMap.get(segment?.id)?.voice || voiceCast.episodes?.[narration.episodeId]?.defaultVoice;
+      if (selectedVoice && !voiceIds.has(selectedVoice)) fail(`Unknown narration voice "${selectedVoice}" in ${file}/${segment?.id}`);
+      if (!sceneMap.has(segment?.id)) fail(`Narration scene "${segment?.id}" is missing from voice-cast map for ${narration.episodeId}`);
+    }
+  } catch (error) { fail(`Could not validate narration ${file}: ${error.message}`); }
 }
 
 const publishedIds = new Set((manifest.shows || []).filter(show => show?.status !== 'СКРЫТ').map(show => show.id));
