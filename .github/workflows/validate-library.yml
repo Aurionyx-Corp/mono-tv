@@ -19,6 +19,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check Node.js script syntax
+        run: |
+          node --check scripts/build-knowledge.mjs
+          node --check scripts/validate-library.mjs
+          node --check scripts/generate-audio.mjs
       - name: Build knowledge archive
         run: node scripts/build-knowledge.mjs
       - name: Validate catalog and episode files
