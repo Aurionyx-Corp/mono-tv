@@ -17,7 +17,6 @@
 @media(max-width:560px){.shell{padding:12px 12px 20px}.top{margin-bottom:14px}.state{display:none}.chat{height:58vh;min-height:340px;border-radius:21px}.bubble{max-width:86%}.heading{margin:14px 0}.suggestions{gap:6px}.chip{font-size:9px;padding:8px 10px}.back,.clear{padding:9px 10px;font-size:10px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
-<script type="module">import { findInArchive } from './assets/mono-ai-search.mjs';</script>
 </head>
 <body>
 <div class="shell">
@@ -35,6 +34,7 @@
 </main>
 </div>
 <script type="module">
+import { findInArchive } from './assets/mono-ai-search.mjs';
 const HISTORY_KEY='mono-ai-chat-v1';
 let episodes=[],lastEpisode=null,ready=false;
 const $=s=>document.querySelector(s);
