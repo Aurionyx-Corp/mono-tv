@@ -86,7 +86,6 @@ for (const [episodeId, episodeVoice] of Object.entries(voiceCast.episodes || {})
         fail(`Audio filename must match scene ID in ${episodeId}/${scene.id}`);
       }
     }
-    }
   }
   if (episodeVoice.defaultVoice && !voiceIds.has(episodeVoice.defaultVoice)) fail(`Unknown default voice for ${episodeId}`);
 }
