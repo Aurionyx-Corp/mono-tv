@@ -150,6 +150,9 @@ for (const htmlFile of ['index.html', 'mono-ai.html']) {
   try {
     const html = await readFile(path.join(root, htmlFile), 'utf8');
     if (htmlFile === 'index.html') {
+      if (!html.includes('aria-labelledby="playerLabel"') || !html.includes('aria-labelledby="downloadsTitle"')) fail('Dialogs must have programmatic accessible labels');
+      if (!html.includes("if(e.key==='Tab'&&dialog)")) fail('Dialogs must keep keyboard focus inside the active modal');
+      if (!html.includes('dialogReturnFocus=null;if(target?.isConnected)target.focus()')) fail('Closing dialogs must restore keyboard focus to the invoking control');
       const playerTag = html.match(/<iframe\b[^>]*id=["']playerFrame["'][^>]*>/i)?.[0] || '';
       if (/\bsandbox=["'][^"']*allow-scripts/i.test(playerTag) === false) fail('Episode player iframe must be sandboxed');
       if (/\ballow-same-origin\b/i.test(playerTag)) fail('Episode player iframe must not grant same-origin access');
