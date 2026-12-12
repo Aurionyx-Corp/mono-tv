@@ -125,6 +125,17 @@ for (const episode of knowledge.episodes || []) {
   }
 }
 
+// Offline shell installation must tolerate a missing optional asset.
+try {
+  const serviceWorker = await readFile(path.join(root, 'sw.js'), 'utf8');
+  if (!serviceWorker.includes('Promise.allSettled(APP_SHELL.map(path => cache.add(path)))')) {
+    fail('Service worker must cache shell assets independently so one optional failure cannot abort installation');
+  }
+  if (!serviceWorker.includes("if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE_PATH)) return;")) {
+    fail('Service worker must restrict requests to the same origin and application scope');
+  }
+} catch (error) { fail(`Could not validate sw.js: ${error.message}`); }
+
 for (const htmlFile of ['index.html', 'mono-ai.html']) {
   try {
     const html = await readFile(path.join(root, htmlFile), 'utf8');
