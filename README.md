@@ -36,7 +36,7 @@ Mono TV is a responsive media application. Its interface is deployed once; new e
 
 4. Commit the changes. Mono TV will show the episode after the catalog is refreshed.
 
-All `src` and `poster` paths should be relative URLs beginning with `./` or valid HTTPS URLs. Episode HTML should be self-contained and should not rely on local filesystem paths.
+Episode `src` values must be local paths under `./shows/<episode-id>/` and must match the catalog ID. Poster values may use a local path under `./assets/` or an HTTPS URL. Other protocols, query-string paths, and encoded path segments are rejected by the runtime validator. Episode HTML should be self-contained and should not rely on local filesystem paths.
 
 ## Run locally
 
@@ -54,7 +54,7 @@ If Pages is not enabled yet, the repository source is still ready.
 
 - The web app shell is cached by `sw.js`, so an installed/previously opened app can reopen offline after its first successful load.
 - Each episode can be saved from its catalog card. The HTML and any available, validated MP3 scene tracks are stored together in IndexedDB; audio tracks are embedded into the saved episode so relative paths continue to work from the offline player. The saved episode can then be opened from **My downloads** without a network connection.
-- Saved episodes can be removed from the downloads library. The app displays an approximate storage total.
+- Saved episodes can be removed from the downloads library. The app displays an approximate storage total. A hard 80 MiB total library cap prevents offline saves from growing without bound; each episode HTML download is limited to 5 MiB, each MP3 to 8 MiB, and embedded MP3 audio to 24 MiB per episode.
 - The current web version stores data inside the browser's origin storage. It is not the same as Android's private native app directory and is not a guarantee against access by a technically advanced device owner. Browser storage may also be cleared by the user or the operating system.
 - For stronger app-level isolation, encrypted storage, and native download management, the same catalog format can later be used by a dedicated Android app.
 
@@ -80,7 +80,7 @@ Generate episode MP3 files (after configuring a protected Azure Speech resource)
 node scripts/generate-audio.mjs mono-news-001
 ```
 
-The generator reads credentials only from local environment variables `SPEECH_KEY` and `SPEECH_REGION`; do not commit secrets. MP3 files are written beside each episode at `shows/<episode-id>/audio/`, matching the player’s relative audio URLs. Existing audio files are skipped unless `--force` is supplied. Check which scenes are ready with `node scripts/report-audio-readiness.mjs`.
+The generator reads credentials only from local environment variables `SPEECH_KEY` and `SPEECH_REGION`; do not commit secrets. MP3 files are written beside each episode at `shows/<episode-id>/audio/`, matching the player’s relative audio URLs. Existing audio files are skipped unless `--force` is supplied. Narration segments must match configured voice-cast scenes and are limited to 5,000 characters; streamed MP3 responses are capped at 8 MiB. Check which scenes are ready with `node scripts/report-audio-readiness.mjs`.
 
 Run the checks locally before publishing:
 
@@ -90,7 +90,7 @@ node scripts/validate-library.mjs
 node scripts/report-audio-readiness.mjs
 ```
 
-GitHub Actions runs the same checks on pushes to `main` and pull requests. It verifies catalog structure, unique IDs, local episode paths, voice assignments, narration segments, audio paths, and consistency between published episodes and the Mono AI archive. It also reports which narration MP3 assets are still pending. It also checks that the generated knowledge file is committed.
+GitHub Actions runs the same checks on pushes to `main` and pull requests. It verifies catalog structure, unique IDs, local episode paths, voice assignments, narration segments, audio paths, and consistency between published episodes and the Mono AI archive. It also reports which narration MP3 assets are still pending, checks that the generated knowledge file is committed, verifies offline-storage and service-worker cache limits, and checks keyboard focus behavior for the application dialogs.
 
 ## Current Mono AI capability
 
