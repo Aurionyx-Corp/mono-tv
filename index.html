@@ -129,7 +129,7 @@ function renderShows(){
   const poster=safeUrl(s.poster), tag=s.status||'ВЫПУСК', date=s.date||'MONO TV';
   return '<article class="show-card" tabindex="0" role="button" aria-label="Смотреть '+escapeHTML(s.title)+'" data-id="'+escapeHTML(s.id)+'"><div class="poster">'+(poster?'<img loading="lazy" src="'+escapeHTML(poster)+'" alt="">':'<div class="poster-fallback">✦</div>')+'<span class="poster-tag">'+escapeHTML(tag)+'</span></div><div class="card-body"><div class="card-meta">'+escapeHTML(s.category||'AURIONYX ORIGINALS')+'</div><h3>'+escapeHTML(s.title)+'</h3><p>'+escapeHTML(s.description||'Новый выпуск Mono TV.')+'</p><div class="card-bottom"><span>'+escapeHTML(date)+'</span><div class="card-tools"><button class="save-btn" data-save="'+escapeHTML(s.id)+'">↓ Сохранить</button><span class="play-mini">▶</span></div></div></div></article>';
  }).join('');
- $('#shows').querySelectorAll('.show-card').forEach(card=>{const open=()=>playShow(card.dataset.id);card.addEventListener('click',open);card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}})});
+ $('#shows').querySelectorAll('.show-card').forEach(card=>{const open=()=>playShow(card.dataset.id);card.addEventListener('click',open);card.addEventListener('keydown',e=>{if(e.target!==card)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}})});
  $('#shows').querySelectorAll('[data-save]').forEach(btn=>{btn.addEventListener('click',e=>{e.stopPropagation();saveShow(btn.dataset.save,btn);});});
  refreshSaveButtons();
 }
