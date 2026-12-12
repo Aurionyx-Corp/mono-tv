@@ -79,12 +79,13 @@ for (const [episodeId, episodeVoice] of Object.entries(voiceCast.episodes || {})
     if (!scene?.id || sceneIds.has(scene.id)) fail(`Invalid or duplicate voice scene in ${episodeId}`);
     sceneIds.add(scene?.id);
     if (scene?.voice && !voiceIds.has(scene.voice)) fail(`Unknown voice "${scene.voice}" in ${episodeId}/${scene.id}`);
-    if (scene?.audio) {
-      if (path.isAbsolute(scene.audio) || scene.audio.split(/[\\/]+/).includes('..')) fail(`Unsafe audio path in ${episodeId}/${scene.id}`);
-      else {
-        const resolvedAudio = path.resolve(root, 'shows', episodeId, scene.audio);
-        if (!resolvedAudio.startsWith(path.resolve(root, 'shows', episodeId) + path.sep)) fail(`Audio path escapes episode directory in ${episodeId}/${scene.id}`);
+    if (scene?.audio !== undefined) {
+      if (typeof scene.audio !== 'string' || !/^\.\/audio\/[a-z0-9][a-z0-9-]*\.mp3$/i.test(scene.audio)) {
+        fail(`Audio output must be an MP3 inside ./audio in ${episodeId}/${scene.id}`);
+      } else if (path.parse(scene.audio).name !== scene.id) {
+        fail(`Audio filename must match scene ID in ${episodeId}/${scene.id}`);
       }
+    }
     }
   }
   if (episodeVoice.defaultVoice && !voiceIds.has(episodeVoice.defaultVoice)) fail(`Unknown default voice for ${episodeId}`);
