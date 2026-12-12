@@ -58,7 +58,7 @@ If Pages is not enabled yet, the repository source is still ready.
 - The current web version stores data inside the browser's origin storage. It is not the same as Android's private native app directory and is not a guarantee against access by a technically advanced device owner. Browser storage may also be cleared by the user or the operating system.
 - For stronger app-level isolation, encrypted storage, and native download management, the same catalog format can later be used by a dedicated Android app.
 
-For reliable offline playback, episode HTML should be self-contained (inline images/media or package all required resources with the episode). The first Mono News HTML episode is designed around embedded image data and browser speech synthesis.
+For reliable offline playback, episode HTML should be self-contained (inline images/media or package all required resources with the episode). The first Mono News HTML episode embeds its visual assets. Reliable voice playback still requires generated MP3 scene files; browser speech synthesis may vary by browser and is not guaranteed inside Telegram Mini App. The current audio readiness report shows which scene files are still pending.
 
 ## Mono AI knowledge archive
 
