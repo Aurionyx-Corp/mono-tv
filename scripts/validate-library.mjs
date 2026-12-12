@@ -50,7 +50,8 @@ const knowledgeById = new Map((knowledge.episodes || []).map(episode => [episode
 for (const show of publishedShows) {
   const episode = knowledgeById.get(show.id);
   if (!episode) continue;
-  const expectedSource = String(show.src || '').replace(/^\.\//, '');
+  const sourcePath = String(show.src || '');
+  const expectedSource = sourcePath.startsWith('./') ? sourcePath.slice(2) : sourcePath;
   if (episode.title !== show.title) fail(`Knowledge title is out of sync for ${show.id}`);
   if ((episode.category || '') !== (show.category || '')) fail(`Knowledge category is out of sync for ${show.id}`);
   if ((episode.date || '') !== (show.date || '')) fail(`Knowledge date is out of sync for ${show.id}`);
