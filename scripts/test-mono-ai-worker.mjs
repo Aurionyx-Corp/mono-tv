@@ -47,6 +47,11 @@ try {
   assert.ok(episodeBody.sources.length > 0);
   assert.equal(episodeBody.sources[0].episodeId, "mono-news-001");
 
+  const inflectedQuestion = await worker.fetch(request("/answer", { question: "Что происходило на встрече игроков?" }), context());
+  const inflectedBody = await inflectedQuestion.json();
+  assert.equal(inflectedBody.mode, "grounded");
+  assert.ok(inflectedBody.sources.some(source => source.segmentIds.includes("meeting")), "inflected Russian forms must retrieve the matching archive scene");
+
   const invalidOrigin = await worker.fetch(request("/answer", { question: "Привет" }, { origin: "https://evil.example" }), context());
   assert.equal(invalidOrigin.status, 403);
 
