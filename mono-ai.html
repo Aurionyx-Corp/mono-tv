@@ -187,7 +187,7 @@ function restoreHistory(){
  }catch(e){}
 }
 function isConversationStarter(value){
- const q=String(value||'').toLocaleLowerCase('ru-RU').replace(/[!?.,…]+$/,'').trim();
+ const q=String(value||'').toLocaleLowerCase('ru-RU').replace(/[!?.,…]+/g,' ').trim();
  return ['привет','здравствуй','здравствуйте','доброе утро','добрый день','добрый вечер','что ты умеешь','что умеешь','кто ты','как дела','спасибо'].some(item=>q===item||q.startsWith(item+' '));
 }
 function sourceFromApi(data){
