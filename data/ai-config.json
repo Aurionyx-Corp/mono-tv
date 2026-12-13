@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "enabled": false,
+  "endpoint": "",
+  "provider": "cloudflare-workers-ai"
+}
