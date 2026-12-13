@@ -27,9 +27,13 @@ jobs:
           node --check scripts/report-audio-readiness.mjs
           node --check scripts/test-mono-ai-search.mjs
           node --check assets/mono-ai-search.mjs
+          node --check worker/mono-ai/src/index.js
+          node --check scripts/test-mono-ai-worker.mjs
           node --check sw.js
       - name: Test Mono AI search and conversation context
         run: node scripts/test-mono-ai-search.mjs
+      - name: Test Mono AI conversational Worker
+        run: node scripts/test-mono-ai-worker.mjs
       - name: Build knowledge archive
         run: node scripts/build-knowledge.mjs
       - name: Validate catalog and episode files
