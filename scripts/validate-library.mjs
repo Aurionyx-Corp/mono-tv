@@ -190,6 +190,11 @@ for (const htmlFile of ['index.html', 'mono-ai.html']) {
       if (!html.includes('raw.length>220000')) fail('Mono AI must bound locally restored chat history before parsing');
       if (!html.includes('role="log" aria-live="polite"')) fail('Mono AI chat must expose accessible live conversation updates');
       if (!html.includes('id="status" role="status" aria-live="polite"')) fail('Mono AI archive status must be announced accessibly');
+      if (!html.includes('id="retry" type="button" hidden')) fail('Mono AI must provide a hidden retry control for archive load failures');
+      if (!html.includes("$('#retry').addEventListener('click',load)")) fail('Mono AI archive retry control must invoke the loader');
+      if (!html.includes('finally{loading=false;}')) fail('Mono AI archive loader must release its in-flight guard after success or failure');
+      if (!html.includes("$('#question').disabled=true;$('#send').disabled=true")) fail('Mono AI composer must remain disabled until the archive is ready');
+      if (!html.includes("$('#retry').hidden=false")) fail('Mono AI must expose retry after an archive load failure');
       if (html.includes('const asksForNames=')) fail('Mono AI must not use a hard-coded episode-specific answer for follow-up questions');
       if (!html.includes('return u.origin===location.origin?u.href:null')) fail('Mono AI source links must stay on the app origin');
       if (!html.includes('const relative=ep.src.slice(2)')) fail('Mono AI must validate relative episode paths without rejecting the ./ prefix');
