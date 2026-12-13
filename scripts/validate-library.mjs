@@ -201,7 +201,7 @@ for (const htmlFile of ['index.html', 'mono-ai.html']) {
       if (!html.includes("if(aiReady&&$('#aiConsent').checked)")) fail('Cloud AI requests must require explicit user opt-in');
       if (!html.includes("credentials:'omit',redirect:'error'")) fail('Cloud AI requests must omit credentials and reject redirects');
       if (!html.includes('function isConversationStarter(value)')) fail('Mono AI must not mistake greetings and capability questions for archive queries');
-      if (!html.includes("replace(/[!?.,…]+/g,' ').trim()")) fail('Mono AI must normalize mixed greeting and capability messages');
+      if (!html.includes("split(/[!?.,…]+/)") || !html.includes("phrases.includes(part)")) fail('Mono AI must normalize mixed greeting and capability messages');
       if (!html.includes("https://") || !html.includes("hostname.endsWith('.workers.dev')")) fail('Mono AI must restrict configured model endpoints to HTTPS Workers domains');
     }
     const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
