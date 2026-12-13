@@ -46,6 +46,15 @@
  .chip{min-height:45px}
  .actions .clear{font-size:9px}
 }
+
+.ai-mode{display:flex;align-items:center;gap:11px;margin:12px 2px 14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,#ffffff0a,#ffffff04)}
+.ai-mode label{display:flex;align-items:flex-start;gap:10px;width:100%;cursor:pointer}
+.ai-mode input{width:16px;height:16px;flex:none;margin:2px 0 0;accent-color:#bdb0ff}
+.ai-mode input:disabled{opacity:.45}
+.ai-mode strong{display:block;font-size:11px;font-weight:800;color:#e8e4ff}
+.ai-mode small{display:block;margin-top:4px;color:var(--muted);font-size:10px;line-height:1.55}
+.ai-mode label:has(input:disabled){cursor:default}
+@media(max-width:560px){.ai-mode{padding:10px 11px;border-radius:12px}}
 </style>
 </head>
 <body>
@@ -58,15 +67,16 @@
 <main>
  <section class="chat" id="chat" role="log" aria-live="polite" aria-relevant="additions text" aria-label="История диалога Mono AI"><div class="welcome" id="welcome"><div class="mini">MONO TV INTELLIGENCE</div><h2>О чём поговорим?</h2><p>Задавай вопросы о выпусках Mono TV. Я найду подходящие фрагменты и покажу, из какого выпуска взята информация.</p></div></section>
  <div class="suggestions" id="suggestions"><button class="chip" data-q="О чём был первый выпуск?">О чём был первый выпуск?</button><button class="chip" data-q="Кто собрался в городе Бон?">Кто собрался в городе Бон?</button><button class="chip" data-q="Что было на встрече игроков?">Что было на встрече игроков?</button></div>
+ <section class="ai-mode" aria-label="Настройки разговорного режима"><label for="aiConsent"><input id="aiConsent" type="checkbox" disabled><span><strong>Разговорный режим</strong><small id="aiModeHint">Пока доступен поиск по архиву. Разговорная модель ещё не подключена.</small></span></label></section>
  <form class="composer" id="form"><input id="question" maxlength="240" autocomplete="off" placeholder="Напиши сообщение…" aria-label="Сообщение для Mono AI"><button class="send" id="send" type="submit" aria-label="Отправить">↑</button></form>
  <div class="status" id="status" role="status" aria-live="polite">Подключаем архив…</div>
- <p class="foot">Ранняя версия: ответы находятся поиском по опубликованным материалам, а не генерируются языковой моделью. История сохраняется только в этом браузере и может быть очищена кнопкой выше.</p>
+ <p class="foot">Архивный режим работает без отправки сообщений сторонним сервисам. Разговорный режим включается отдельно и отправляет выбранные сообщения в Cloudflare Workers AI. Не вводи личные данные. История чата хранится только в этом браузере.</p>
 </main>
 </div>
 <script type="module">
 import { findInArchive } from './assets/mono-ai-search.mjs';
 const HISTORY_KEY='mono-ai-chat-v1';
-let episodes=[],lastEpisode=null,ready=false;
+let episodes=[],lastEpisode=null,ready=false,aiEndpoint='',aiReady=false,requestPending=false;
 const $=s=>document.querySelector(s);
 function safeEpisodeUrl(ep){try{if(typeof ep?.src!=='string'||!ep.src.startsWith('./shows/')||ep.src.includes('\\')||/[?#%]/.test(ep.src))return null;const relative=ep.src.slice(2),parts=relative.split('/');if(parts.length<3||parts.some(part=>!/^[a-z0-9][a-z0-9._-]*$/i.test(part)))return null;const u=new URL(ep.src,location.href);return u.origin===location.origin?u.href:null}catch{return null}}
 async function readJsonLimited(response,maxBytes){
@@ -108,8 +118,25 @@ async function load(){
    if(!Array.isArray(item.segments)||!item.segments.length)throw Error('У выпуска '+id+' нет индексированных фрагментов');
   }
   episodes=[...published].map(([id,show])=>({...indexed.get(id),...show})).filter(x=>Array.isArray(x.segments));
+  try{
+   const configResponse=await fetch('./data/ai-config.json',{cache:'no-store',credentials:'omit',redirect:'error'});
+   const config=await readJsonLimited(configResponse,32*1024);
+   if(config.enabled===true&&typeof config.endpoint==='string'&&config.endpoint){
+    const endpoint=new URL(config.endpoint);
+    if(endpoint.protocol==='https:'&&endpoint.hostname.endsWith('.workers.dev')&&!endpoint.username&&!endpoint.password&&!endpoint.search&&!endpoint.hash&&(endpoint.pathname==='/'||endpoint.pathname===''))aiEndpoint=endpoint.origin;
+   }
+  }catch{aiEndpoint='';}
+  if(aiEndpoint){
+   try{
+    const healthResponse=await fetch(aiEndpoint+'/health',{credentials:'omit',redirect:'error'});
+    const health=await healthResponse.json();
+    aiReady=healthResponse.ok&&health.status==='ok'&&health.modelConfigured===true;
+   }catch{aiReady=false;}
+  }
+  $('#aiConsent').disabled=!aiReady;
+  $('#aiModeHint').textContent=aiReady?'При включении сообщения и последние реплики диалога будут отправляться в Cloudflare Workers AI. Не вводи личные данные.': 'Разговорная модель пока не подключена. Сейчас доступен только поиск по архиву.';
   ready=true;
-  $('#status').textContent='В архиве: '+episodes.length+' выпуск(а/ов) · '+episodes.reduce((n,e)=>n+e.segments.length,0)+' фрагментов';
+  $('#status').textContent='В архиве: '+episodes.length+' выпуск(а/ов) · '+episodes.reduce((n,e)=>n+e.segments.length,0)+' фрагментов'+(aiReady?' · ИИ-сервер доступен':'');
   restoreHistory();
  }catch(e){$('#status').textContent='Не удалось загрузить архив. Обнови страницу.';console.error('Mono AI archive load failed:',e);}
 }
@@ -159,12 +186,55 @@ function restoreHistory(){
   if(history.length)$('#suggestions').hidden=true;
  }catch(e){}
 }
-function ask(q){
-q=String(q||'').trim().slice(0,240);if(!q||!ready)return;
+function isConversationStarter(value){
+ const q=String(value||'').toLocaleLowerCase('ru-RU').replace(/[!?.,…]+$/,'').trim();
+ return ['привет','здравствуй','здравствуйте','доброе утро','добрый день','добрый вечер','что ты умеешь','что умеешь','кто ты','как дела','спасибо'].some(item=>q===item||q.startsWith(item+' '));
+}
+function sourceFromApi(data){
+ const item=Array.isArray(data?.sources)?data.sources[0]:null;
+ if(!item||typeof item.episodeId!=='string'||!Array.isArray(item.segmentIds))return null;
+ const ep=episodes.find(entry=>entry.id===item.episodeId);
+ if(!ep)return null;
+ const ids=new Set(item.segmentIds.filter(id=>typeof id==='string').slice(0,8));
+ const segments=ep.segments.filter(segment=>ids.has(segment.id));
+ return segments.length?{ep,segments}:null;
+}
+async function ask(q){
+ q=String(q||'').trim().slice(0,240);if(!q||!ready||requestPending)return;
+ const previous=readHistory().slice(-8).flatMap(item=>{
+  if(!item||!['user','assistant'].includes(item.role)||typeof item.text!=='string')return [];
+  return [{role:item.role,content:item.text.slice(0,1200)}];
+ });
  $('#suggestions').hidden=true;
  appendMessage('user',q);$('#question').value='';
+ if(aiReady&&$('#aiConsent').checked){
+  requestPending=true;$('#question').disabled=true;$('#send').disabled=true;$('#status').textContent='Mono AI формирует ответ…';
+  try{
+   const response=await fetch(aiEndpoint+'/answer',{method:'POST',headers:{'content-type':'application/json'},credentials:'omit',redirect:'error',body:JSON.stringify({question:q,conversation:previous,episodeId:lastEpisode?.id||null})});
+   const data=await response.json();
+   if(!response.ok||typeof data.answer!=='string'||!data.answer.trim())throw Error('AI response unavailable');
+   const source=sourceFromApi(data);if(source)lastEpisode=source.ep;
+   appendMessage('assistant',data.answer.trim().slice(0,4000),source);
+   $('#status').textContent=data.mode==='grounded'?'Ответ сформирован по архиву Mono TV':'Разговорный режим · ответ языковой модели';
+  }catch{
+   if(isConversationStarter(q))appendMessage('assistant','Разговорный ИИ временно недоступен. Пока могу искать информацию в опубликованных выпусках Mono TV.');
+   else{
+    const result=find(q);
+    if(result){lastEpisode=result.ep;appendMessage('assistant','Разговорный ИИ временно недоступен. Вот что удалось найти в архиве: '+result.text,{ep:result.ep,segments:result.segments});}
+    else appendMessage('assistant','Разговорный ИИ временно недоступен, а в опубликованном архиве я пока не нашёл подтверждения.');
+   }
+   $('#status').textContent='ИИ-сервер временно недоступен · архивный поиск остаётся доступен';
+  }finally{
+   requestPending=false;$('#question').disabled=false;$('#send').disabled=false;
+  }
+  return;
+ }
+ if(isConversationStarter(q)){
+  appendMessage('assistant','Разговорный режим ещё не подключён. Сейчас я могу искать информацию только в опубликованных выпусках Mono TV.');
+  return;
+ }
  const result=find(q);
- if(!result){appendMessage('assistant','Я пока не нашёл подтверждения в опубликованных материалах Mono TV. Попробуй спросить другими словами или уточнить выпуск.');return;}
+ if(!result){appendMessage('assistant','Я пока не нашёл подтверждения в опубликованных материалах Mono TV. Попробуй уточнить выпуск или переформулировать вопрос.');return;}
  lastEpisode=result.ep;
  appendMessage('assistant',result.text,{ep:result.ep,segments:result.segments});
 }
@@ -173,7 +243,7 @@ document.querySelectorAll('[data-q]').forEach(button=>button.addEventListener('c
 $('#clear').addEventListener('click',()=>{
  try{localStorage.removeItem(HISTORY_KEY);}catch(e){}
  $('#chat').innerHTML='<div class="welcome" id="welcome"><div class="mini">MONO TV INTELLIGENCE</div><h2>О чём поговорим?</h2><p>Задавай вопросы о выпусках Mono TV. Я найду подходящие фрагменты и покажу, из какого выпуска взята информация.</p></div>';
- $('#suggestions').hidden=false;lastEpisode=null;$('#question').focus();
+ $('#suggestions').hidden=false;lastEpisode=null;$('#aiConsent').checked=false;$('#question').focus();
 });
 load();
 </script>
