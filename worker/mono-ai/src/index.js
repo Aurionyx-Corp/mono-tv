@@ -69,6 +69,21 @@ function tokens(value) {
     .filter((word) => word.length > 2 && !STOP_WORDS.has(word));
 }
 
+function isConversationStarter(value) {
+  const phrases = ["привет","здравствуй","здравствуйте","доброе утро","добрый день","добрый вечер","что ты умеешь","что умеешь","кто ты","как дела","спасибо"];
+  const parts = String(value || "").toLocaleLowerCase("ru-RU").split(/[!?.,…]+/).map((part) => part.trim()).filter(Boolean);
+  return parts.length > 0 && parts.every((part) => phrases.includes(part));
+}
+
+function tokenMatches(word, candidates) {
+  return candidates.some((candidate) => {
+    if (candidate === word) return true;
+    let common = 0;
+    while (common < word.length && common < candidate.length && word[common] === candidate[common]) common++;
+    return common >= Math.min(4, Math.max(3, Math.min(word.length, candidate.length) - 1));
+  });
+}
+
 function retrieve(archive, question, episodeId) {
   if (!archive || archive.policy?.scope !== "published_catalog_materials" || archive.policy?.answerOnlyFromSources !== true) return [];
   const words = [...new Set(tokens(question))];
@@ -108,13 +123,15 @@ function retrieve(archive, question, episodeId) {
     const text = item.segment.text.slice(0, 1800);
     if (used + text.length > MAX_CONTEXT_CHARS) return [];
     used += text.length;
+    const source = String(item.episode.source || "").replace(/^\.\//, "");
+    if (!/^shows\/[a-z0-9][a-z0-9-]*\/index\.html$/i.test(source) || source.split("/")[1] !== item.episode.id) return [];
     return [{
       episodeId: item.episode.id,
       episodeTitle: String(item.episode.title || "Выпуск Mono TV").slice(0, 180),
       segmentId: item.segment.id,
       segmentTitle: String(item.segment.title || "").slice(0, 120),
       text,
-      url: "./" + String(item.episode.source || "").replace(/^\.\//, "")
+      url: "./" + source
     }];
   });
 }
@@ -203,7 +220,7 @@ export default {
     let sources = [];
     try {
       const archive = await loadArchive();
-      sources = retrieve(archive, question, episodeId);
+      sources = isConversationStarter(question) ? [] : retrieve(archive, question, episodeId);
     } catch {
       // Conversation remains available if the public archive temporarily fails.
     }
