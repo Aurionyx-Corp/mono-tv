@@ -16,6 +16,9 @@ try {
   process.exit(1);
 }
 
+const aiConfig = await readJson('data/ai-config.json');
+if (aiConfig.version !== 1 || typeof aiConfig.enabled !== 'boolean' || typeof aiConfig.endpoint !== 'string') fail('Mono AI config must define version, enabled flag and endpoint');
+if (aiConfig.enabled && (!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(aiConfig.endpoint) || aiConfig.endpoint.includes('?') || aiConfig.endpoint.includes('#'))) fail('Enabled Mono AI endpoint must use a secure workers.dev origin');
 const pwaManifest = await readJson('manifest.webmanifest');
 if (!Array.isArray(pwaManifest.icons) || !pwaManifest.icons.some(icon => icon.src === './favicon.svg' && icon.sizes === 'any')) fail('PWA manifest must expose the app icon');
 if (!Array.isArray(pwaManifest.shortcuts) || !pwaManifest.shortcuts.some(item => item.url === './mono-ai.html')) fail('PWA manifest must expose the Mono AI shortcut');
@@ -195,6 +198,11 @@ for (const htmlFile of ['index.html', 'mono-ai.html']) {
       if (!html.includes('const relative=ep.src.slice(2)')) fail('Mono AI must validate relative episode paths without rejecting the ./ prefix');
       if (!html.includes('indexed.size!==knowledge.episodes.length')) fail('Mono AI must reject duplicate knowledge episode IDs');
       if (!html.includes('item.text.slice(0,4000)')) fail('Mono AI history entries must be length-limited');
+      if (!html.includes("if(aiReady&&$('#aiConsent').checked)")) fail('Cloud AI requests must require explicit user opt-in');
+      if (!html.includes("credentials:'omit',redirect:'error'")) fail('Cloud AI requests must omit credentials and reject redirects');
+      if (!html.includes('function isConversationStarter(value)')) fail('Mono AI must not mistake greetings and capability questions for archive queries');
+      if (!html.includes("split(/[!?.,…]+/)") || !html.includes("phrases.includes(part)")) fail('Mono AI must normalize mixed greeting and capability messages');
+      if (!html.includes("https://") || !html.includes("hostname.endsWith('.workers.dev')")) fail('Mono AI must restrict configured model endpoints to HTTPS Workers domains');
     }
     const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
     for (let index = 0; index < scripts.length; index++) {

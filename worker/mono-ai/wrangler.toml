@@ -1,0 +1,15 @@
+name = "mono-ai-api"
+main = "src/index.js"
+compatibility_date = "2026-12-13"
+workers_dev = true
+
+[ai]
+binding = "AI"
+
+[[ratelimits]]
+name = "IP_LIMITER"
+namespace_id = "1001"
+
+[ratelimits.simple]
+limit = 12
+period = 60
