@@ -9,5 +9,28 @@
   "display": "standalone",
   "background_color": "#0b0e14",
   "theme_color": "#10131b",
-  "orientation": "any"
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Mono AI",
+      "short_name": "Mono AI",
+      "description": "Поиск по опубликованным выпускам Mono TV",
+      "url": "./mono-ai.html",
+      "icons": [
+        {
+          "src": "./favicon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    }
+  ]
 }

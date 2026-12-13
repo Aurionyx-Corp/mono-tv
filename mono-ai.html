@@ -27,6 +27,25 @@
 .orb{border-radius:16px}
 @media(max-width:560px){.chip{border-radius:9px;padding:8px 10px}.back,.clear{border-radius:10px}}
 
+/* Harmony refinement · quick prompts are small editorial tiles, not pill-shaped button trains */
+.actions{align-items:center;gap:7px}
+.back,.clear{min-height:38px;border-radius:11px;padding:9px 12px}
+.suggestions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:9px;margin:14px 0 16px}
+.chip{display:flex;align-items:center;justify-content:flex-start;min-height:50px;width:100%;padding:11px 13px;border-radius:13px;text-align:left;white-space:normal;line-height:1.45;font-size:11px;background:linear-gradient(145deg,#ffffff0b,#ffffff05);transition:transform .2s,border-color .2s,background .2s}
+.chip:hover{transform:translateY(-2px);background:#ffffff0d}
+.chat{border-radius:23px}
+.composer{border-radius:16px}
+@media(max-width:560px){
+ .actions{gap:6px}
+ .back,.clear{min-height:36px;padding:8px 10px}
+ .suggestions{grid-template-columns:1fr 1fr;gap:7px}
+ .chip{min-height:58px;padding:10px;border-radius:11px;font-size:10px}
+}
+@media(max-width:370px){
+ .suggestions{grid-template-columns:1fr}
+ .chip{min-height:45px}
+ .actions .clear{font-size:9px}
+}
 </style>
 </head>
 <body>
@@ -37,10 +56,10 @@
 </header>
 <section class="heading"><div class="orb">✦</div><div><h1>Mono <span>AI</span></h1><div class="sub">Твой помощник по архиву Mono TV</div></div><div class="state">АРХИВНЫЙ РЕЖИМ</div></section>
 <main>
- <section class="chat" id="chat" aria-live="polite"><div class="welcome" id="welcome"><div class="mini">MONO TV INTELLIGENCE</div><h2>О чём поговорим?</h2><p>Задавай вопросы о выпусках Mono TV. Я найду подходящие фрагменты и покажу, из какого выпуска взята информация.</p></div></section>
+ <section class="chat" id="chat" role="log" aria-live="polite" aria-relevant="additions text" aria-label="История диалога Mono AI"><div class="welcome" id="welcome"><div class="mini">MONO TV INTELLIGENCE</div><h2>О чём поговорим?</h2><p>Задавай вопросы о выпусках Mono TV. Я найду подходящие фрагменты и покажу, из какого выпуска взята информация.</p></div></section>
  <div class="suggestions" id="suggestions"><button class="chip" data-q="О чём был первый выпуск?">О чём был первый выпуск?</button><button class="chip" data-q="Кто собрался в городе Бон?">Кто собрался в городе Бон?</button><button class="chip" data-q="Что было на встрече игроков?">Что было на встрече игроков?</button></div>
  <form class="composer" id="form"><input id="question" maxlength="240" autocomplete="off" placeholder="Напиши сообщение…" aria-label="Сообщение для Mono AI"><button class="send" id="send" type="submit" aria-label="Отправить">↑</button></form>
- <div class="status" id="status">Подключаем архив…</div>
+ <div class="status" id="status" role="status" aria-live="polite">Подключаем архив…</div>
  <p class="foot">Ранняя версия: ответы находятся поиском по опубликованным материалам, а не генерируются языковой моделью. История сохраняется только в этом браузере и может быть очищена кнопкой выше.</p>
 </main>
 </div>
@@ -49,15 +68,46 @@ import { findInArchive } from './assets/mono-ai-search.mjs';
 const HISTORY_KEY='mono-ai-chat-v1';
 let episodes=[],lastEpisode=null,ready=false;
 const $=s=>document.querySelector(s);
-function safeEpisodeUrl(ep){try{const u=new URL(ep.src,location.href);return ['http:','https:'].includes(u.protocol)?u.href:null}catch{return null}}
+function safeEpisodeUrl(ep){try{if(typeof ep?.src!=='string'||!ep.src.startsWith('./shows/')||ep.src.includes('\\')||/[?#%]/.test(ep.src))return null;const relative=ep.src.slice(2),parts=relative.split('/');if(parts.length<3||parts.some(part=>!/^[a-z0-9][a-z0-9._-]*$/i.test(part)))return null;const u=new URL(ep.src,location.href);return u.origin===location.origin?u.href:null}catch{return null}}
+async function readJsonLimited(response,maxBytes){
+ if(!response.ok||!response.url||new URL(response.url).origin!==location.origin||response.redirected)throw Error('Источник архива недоступен или перенаправлен');
+ const declared=Number(response.headers.get('content-length')||0);
+ if(declared>maxBytes)throw Error('Файл архива превышает допустимый размер');
+ const reader=response.body?.getReader?.();
+ if(!reader)throw Error('Браузер не поддерживает безопасное чтение архива');
+ const decoder=new TextDecoder();let total=0,source='';
+ try{
+  while(true){
+   const {done,value}=await reader.read();
+   if(done){source+=decoder.decode();break;}
+   total+=value.byteLength;
+   if(total>maxBytes){await reader.cancel();throw Error('Файл архива превышает допустимый размер');}
+   source+=decoder.decode(value,{stream:true});
+  }
+ }catch(error){try{await reader.cancel();}catch{}throw error;}
+ finally{reader.releaseLock?.();}
+ return JSON.parse(source);
+}
 async function load(){
  try{
-  const [m,k]=await Promise.all([fetch('./data/manifest.json',{cache:'no-store'}),fetch('./data/knowledge.json',{cache:'no-store'})]);
-  if(!m.ok||!k.ok)throw Error('HTTP '+(!m.ok?m.status:k.status));
-  const manifest=await m.json(),knowledge=await k.json();
+  const [m,k]=await Promise.all([
+   fetch('./data/manifest.json',{cache:'no-store',credentials:'omit',redirect:'error'}),
+   fetch('./data/knowledge.json',{cache:'no-store',credentials:'omit',redirect:'error'})
+  ]);
+  const [manifest,knowledge]=await Promise.all([readJsonLimited(m,1024*1024),readJsonLimited(k,4*1024*1024)]);
   if(!Array.isArray(manifest.shows)||!Array.isArray(knowledge.episodes))throw Error('Некорректная структура архива');
-  const published=new Map(manifest.shows.filter(x=>x&&x.status!=='СКРЫТ').map(x=>[x.id,x]));
-  episodes=knowledge.episodes.filter(x=>published.has(x.id)).map(x=>({...x,...published.get(x.id)})).filter(x=>Array.isArray(x.segments));
+  if(knowledge.policy?.scope!=='published_catalog_materials'||knowledge.policy?.answerOnlyFromSources!==true||knowledge.policy?.showSourceEpisode!==true)throw Error('Политика архива не подтверждена');
+  const visible=manifest.shows.filter(x=>x&&x.status!=='СКРЫТ');
+  if(visible.some(x=>typeof x.id!=='string'||!/^[a-z0-9][a-z0-9-]*$/i.test(x.id)||typeof x.title!=='string'||!safeEpisodeUrl(x)))throw Error('Каталог содержит некорректный или небезопасный источник');
+  const published=new Map(visible.map(x=>[x.id,x]));
+  const indexed=new Map(knowledge.episodes.map(x=>[x.id,x]));
+  if(published.size!==visible.length||indexed.size!==knowledge.episodes.length||published.size!==indexed.size)throw Error('Каталог и база знаний не совпадают');
+  for(const [id,show] of published){
+   const item=indexed.get(id),source=String(show.src||'').startsWith('./')?String(show.src).slice(2):String(show.src||'');
+   if(!item||item.title!==show.title||(item.category||'')!==(show.category||'')||(item.date||'')!==(show.date||'')||(item.description||'')!==(show.description||'')||item.source!==source)throw Error('Данные выпуска '+id+' не синхронизированы');
+   if(!Array.isArray(item.segments)||!item.segments.length)throw Error('У выпуска '+id+' нет индексированных фрагментов');
+  }
+  episodes=[...published].map(([id,show])=>({...indexed.get(id),...show})).filter(x=>Array.isArray(x.segments));
   ready=true;
   $('#status').textContent='В архиве: '+episodes.length+' выпуск(а/ов) · '+episodes.reduce((n,e)=>n+e.segments.length,0)+' фрагментов';
   restoreHistory();
@@ -79,31 +129,44 @@ function appendMessage(role,text,source,save=true){
  row.append(bubble);$('#chat').append(row);$('#chat').scrollTop=$('#chat').scrollHeight;
  if(save)persistMessage({role,text,episodeId:source?.ep.id||null,segmentIds:source?.segments.map(s=>s.id)||[]});
 }
+function readHistory(){
+ try{
+  const raw=localStorage.getItem(HISTORY_KEY);
+  if(!raw||raw.length>220000)return [];
+  const parsed=JSON.parse(raw);
+  return Array.isArray(parsed)?parsed.slice(-40):[];
+ }catch{return [];}
+}
 function persistMessage(message){
- try{const history=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');history.push(message);localStorage.setItem(HISTORY_KEY,JSON.stringify(history.slice(-40)));}catch(e){}
+ try{
+  const history=readHistory();
+  history.push({...message,text:String(message.text||'').slice(0,4000)});
+  const serialized=JSON.stringify(history.slice(-40));
+  if(serialized.length<=220000)localStorage.setItem(HISTORY_KEY,serialized);
+ }catch(e){}
 }
 function restoreHistory(){
  try{
-  const history=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');if(!Array.isArray(history))return;
-  for(const item of history.slice(-40)){
+  const history=readHistory();
+  for(const item of history){
+   if(!item||!['user','assistant'].includes(item.role)||typeof item.text!=='string')continue;
    const ep=episodes.find(x=>x.id===item.episodeId);
-   const segments=ep?(item.segmentIds||[]).map(id=>ep.segments.find(s=>s.id===id)).filter(Boolean):[];
-   appendMessage(item.role==='user'?'user':'assistant',String(item.text||''),ep&&segments.length?{ep,segments}:null,false);
+   const segmentIds=Array.isArray(item.segmentIds)?item.segmentIds.filter(id=>typeof id==='string').slice(0,8):[];
+   const segments=ep?segmentIds.map(id=>ep.segments.find(s=>s.id===id)).filter(Boolean):[];
+   appendMessage(item.role,item.text.slice(0,4000),ep&&segments.length?{ep,segments}:null,false);
    if(ep)lastEpisode=ep;
   }
-  if(history.length){$('#suggestions').hidden=true;}
+  if(history.length)$('#suggestions').hidden=true;
  }catch(e){}
 }
 function ask(q){
- q=q.trim();if(!q||!ready)return;
+q=String(q||'').trim().slice(0,240);if(!q||!ready)return;
  $('#suggestions').hidden=true;
  appendMessage('user',q);$('#question').value='';
  const result=find(q);
  if(!result){appendMessage('assistant','Я пока не нашёл подтверждения в опубликованных материалах Mono TV. Попробуй спросить другими словами или уточнить выпуск.');return;}
  lastEpisode=result.ep;
- const asksForNames=/кто\s+(именно|там)|имена\s+(участник|игрок)|как\s+зовут/i.test(q);
- const answer=asksForNames?'В этом выпуске говорится о команде города Бон и участниках встречи, но отдельные имена игроков в опубликованном тексте не указаны.':result.text;
- appendMessage('assistant',answer,{ep:result.ep,segments:result.segments});
+ appendMessage('assistant',result.text,{ep:result.ep,segments:result.segments});
 }
 $('#form').addEventListener('submit',e=>{e.preventDefault();ask($('#question').value);});
 document.querySelectorAll('[data-q]').forEach(button=>button.addEventListener('click',()=>ask(button.dataset.q)));

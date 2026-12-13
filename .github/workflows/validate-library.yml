@@ -14,9 +14,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Check Node.js script syntax
@@ -27,6 +27,7 @@ jobs:
           node --check scripts/report-audio-readiness.mjs
           node --check scripts/test-mono-ai-search.mjs
           node --check assets/mono-ai-search.mjs
+          node --check sw.js
       - name: Test Mono AI search and conversation context
         run: node scripts/test-mono-ai-search.mjs
       - name: Build knowledge archive

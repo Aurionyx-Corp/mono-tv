@@ -8,7 +8,19 @@ for (const [episodeId, episode] of Object.entries(voiceCast.episodes || {})) {
   for (const scene of episode.scenes || []) {
     total++;
     const relative = scene.audio || `./audio/${scene.id}.mp3`;
-    const file = path.resolve(root, 'shows', episodeId, relative);
+    const expected = `./audio/${scene.id}.mp3`;
+    if (!/^[a-z0-9][a-z0-9-]*$/i.test(episodeId) || !/^[a-z0-9][a-z0-9-]*$/i.test(scene.id) || relative !== expected) {
+      invalid++;
+      console.log(`✗ Unsafe audio path: ${episodeId}/${scene.id}`);
+      continue;
+    }
+    const episodeRoot = path.resolve(root, 'shows', episodeId);
+    const file = path.resolve(episodeRoot, relative);
+    if (!file.startsWith(`${episodeRoot}${path.sep}`)) {
+      invalid++;
+      console.log(`✗ Audio path escapes episode directory: ${episodeId}/${scene.id}`);
+      continue;
+    }
     try {
       const audio = await readFile(file);
       const hasId3Header = audio.length >= 3 && audio.subarray(0, 3).toString('ascii') === 'ID3';
