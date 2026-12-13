@@ -103,9 +103,9 @@ function retrieve(archive, question, episodeId) {
       let matched = 0;
       for (const word of words) {
         let weight = 0;
-        if (titleTokens.includes(word)) weight = 5;
-        else if (bodyTokens.includes(word)) weight = 3;
-        else if (metaTokens.includes(word)) weight = 1;
+        if (tokenMatches(word, titleTokens)) weight = 5;
+        else if (tokenMatches(word, bodyTokens)) weight = 3;
+        else if (tokenMatches(word, metaTokens)) weight = 1;
         if (weight) { score += weight; matched++; }
       }
       if (episodeId && episode.id === episodeId) score += 2;
