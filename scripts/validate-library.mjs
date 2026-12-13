@@ -205,6 +205,15 @@ for (const htmlFile of ['index.html', 'mono-ai.html']) {
 }
 
 
+const knowledgeBuilder = await readFile(path.join(root, 'scripts/build-knowledge.mjs'), 'utf8');
+if (!knowledgeBuilder.includes('const MAX_MANIFEST_BYTES = 1024 * 1024')) fail('Knowledge builder must cap manifest JSON size');
+if (!knowledgeBuilder.includes('const MAX_NARRATION_BYTES = 4 * 1024 * 1024')) fail('Knowledge builder must cap narration JSON size');
+if (!knowledgeBuilder.includes('const SAFE_ID = /^[a-z0-9][a-z0-9-]*$/')) fail('Knowledge builder must validate episode IDs before resolving narration paths');
+if (!knowledgeBuilder.includes('if (seenIds.has(show.id))')) fail('Knowledge builder must reject duplicate published episode IDs');
+if (!knowledgeBuilder.includes('MAX_SEGMENTS_PER_EPISODE')) fail('Knowledge builder must cap narration segment counts');
+if (!knowledgeBuilder.includes('segment.text.length > MAX_SEGMENT_CHARS')) fail('Knowledge builder must cap narration segment text length');
+if (!knowledgeBuilder.includes('await stat(absolute)')) fail('Knowledge builder must check JSON file size before reading it into memory');
+
 const audioGenerator = await readFile(path.join(root, 'scripts/generate-audio.mjs'), 'utf8');
 if (!audioGenerator.includes('async function readLimitedAudio(response, maxBytes)')) fail('TTS generator must bound streamed audio responses');
 if (!audioGenerator.includes('readLimitedAudio(response, 8 * 1024 * 1024)')) fail('TTS generator must cap generated MP3 response size');
