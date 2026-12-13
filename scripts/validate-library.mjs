@@ -166,6 +166,8 @@ for (const htmlFile of ['index.html', 'mono-ai.html']) {
       if (!html.includes("typeof tg.BackButton.show==='function'")) fail('Telegram BackButton methods must be feature-checked');
       if (!html.includes('function safePosterUrl(')) fail('Catalog posters must use trusted HTTPS or local asset paths');
       if (!html.includes('const poster=safePosterUrl(s.poster)')) fail('Catalog rendering must validate poster URLs before insertion');
+      if (!html.includes('poster-fallback-title') || !html.includes('AURIONYX ORIGINALS')) fail('Missing catalog posters must render the branded editorial fallback');
+      if (!html.includes('aria-hidden="true"><div class="poster-fallback-top"')) fail('Decorative fallback poster artwork must be hidden from assistive technology');
       if (!html.includes('function safeEpisodeUrl(')) fail('Episode URLs must be restricted to the app origin');
       if (!html.includes('seenIds.has(s.id)') || !html.includes('!safeEpisodeUrl(s.src)')) fail('Runtime catalog validation must reject duplicate IDs and unsafe episode URLs');
       if (!html.includes('async function readLimitedBlob(response,maxBytes)')) fail('Offline downloads must enforce a streaming size limit before buffering the response');
