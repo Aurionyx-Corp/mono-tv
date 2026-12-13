@@ -211,6 +211,10 @@ if (!audioGenerator.includes('readLimitedAudio(response, 8 * 1024 * 1024)')) fai
 if (!audioGenerator.includes('if (!scene) throw')) fail('TTS generator must reject narration scenes missing from voice map');
 if (!audioGenerator.includes('segment.text.length > 5000')) fail('TTS generator must cap narration segment length');
 if (audioGenerator.includes('response.text()')) fail('TTS generator must not buffer an unbounded provider error response');
+const readinessScript = await readFile(path.join(root, 'scripts/report-audio-readiness.mjs'), 'utf8');
+if (!readinessScript.includes('relative !== expected')) fail('Audio readiness report must reject paths that do not match their scene ID');
+if (!readinessScript.includes('file.startsWith(`${episodeRoot}${path.sep}`)')) fail('Audio readiness report must prevent paths escaping the episode directory');
+if (!readinessScript.includes("/^[a-z0-9][a-z0-9-]*$/i.test(episodeId)")) fail('Audio readiness report must validate episode IDs before filesystem access');
 
 if (process.exitCode) process.exit(process.exitCode);
 console.log(`✓ Catalog valid: ${publishedIds.size} published episode(s), ${knowledgeIds.size} indexed episode(s).`);
