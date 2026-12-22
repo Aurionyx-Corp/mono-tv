@@ -27,9 +27,14 @@ jobs:
           node --check scripts/report-audio-readiness.mjs
           node --check scripts/test-mono-ai-search.mjs
           node --check assets/mono-ai-search.mjs
+          node --check tgcloud/lib/messages.js
+          node --check tgcloud/handlers/message.js
+          node --check scripts/test-telegram-serverless.mjs
           node --check sw.js
       - name: Test Mono AI search and conversation context
         run: node scripts/test-mono-ai-search.mjs
+      - name: Test Telegram Serverless bot commands
+        run: node scripts/test-telegram-serverless.mjs
       - name: Build knowledge archive
         run: node scripts/build-knowledge.mjs
       - name: Validate catalog and episode files
