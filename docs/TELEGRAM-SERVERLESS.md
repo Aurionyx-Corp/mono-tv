@@ -6,16 +6,17 @@ This folder contains the first Telegram Serverless handler for `@MonoTV_app_Bot`
 
 - `tgcloud/handlers/message.js` handles private-chat messages.
 - `/start`, `/help`, `/about`, and `/open` have explicit responses.
-- The bot sends an **Открыть Mono TV** Mini App button.
+- The **Открыть Mono TV** Mini App button is included on start/help/open and fallback replies.
+- `/about` is a plain informational reply.
 - Unknown commands and ordinary text receive a short, safe help response.
 - No bot token, CLI access token, or other secret is stored in this repository.
 - The existing GitHub Pages Mini App URL remains unchanged for this first stage.
 
-## Important deployment boundary
+## Owner-side activation and safe test
 
-The source is prepared in GitHub, but it is **not deployed**. Early access alone does not deploy code. The bot owner must enable Serverless for this bot in BotFather and authorize the local CLI using the separate **Serverless → CLI Access** token. Never paste that token or the Bot API token into chat, issues, commits, or source files.
+The source is prepared in GitHub, but it is **not deployed**. To activate Telegram Serverless, the bot owner must open this bot in @BotFather → **Serverless** and enable the feature. This unlocks a **CLI Access token**, which is separate from the normal Bot API token.
 
-Telegram's CLI project creator is designed to add its files to an existing front-end project without overwriting existing files. From a fresh clone of this repository:
+The current official workflow requires Node.js 18 or newer and the Telegram CLI:
 
 ```bash
 npm create @tgcloud/bot .
@@ -26,9 +27,11 @@ npx tgcloud status
 npx tgcloud diff
 ```
 
-Review the diff and test output before deploying. Only after the owner has confirmed the target bot and reviewed the complete change set should `npx tgcloud push` be run.
+Run these commands from a fresh clone of this repository. The project creator adds the CLI project files to an existing front-end folder without overwriting existing files. `npx tgcloud login` asks for the separate Serverless CLI Access token and stores it locally in `.tgcloud/`, which is git-ignored. Never paste either token into chat, issues, commits, source files, screenshots, or logs.
 
-The project creator supplies the CLI package, configuration, and local ignored credential state. Keep `.tgcloud/` out of Git. No database migration is needed for this handler.
+Review the local diff and test output. The `run` command tests a handler without deploying. A real `npx tgcloud push` is a separate publishing action and must only happen after the owner confirms the correct bot and reviews the complete diff. No database migration is needed for this first handler.
+
+For future CI, the CLI supports a `TGCLOUD_TOKEN` environment variable. That is not configured here; do not add a workflow that exposes secrets to pull-request code. A GitHub Actions secret is only available to eligible workflows and does not automatically configure the Telegram bot.
 
 ## Mini App hosting remains separate
 
@@ -48,4 +51,4 @@ node --check tgcloud/handlers/message.js
 node scripts/test-telegram-serverless.mjs
 ```
 
-The automated test covers command parsing and response text only. A real Telegram test is still required to verify BotFather enablement, Mini App button rendering, and actual message delivery.
+The automated test covers command parsing and response selection only. A real Telegram test is still required to verify BotFather enablement, Mini App button rendering, and actual message delivery.
