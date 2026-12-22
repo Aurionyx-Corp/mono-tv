@@ -12,7 +12,8 @@ export function resolveMessage(input) {
         "",
         "Здесь собраны выпуски, передачи и архив Mono TV.",
         "Открой приложение кнопкой ниже. Если кнопка меню уже доступна внизу чата, она тоже ведёт в Mono TV."
-      ].join("\n")
+      ].join("\n"),
+      openApp: true
     };
   }
 
@@ -26,21 +27,20 @@ export function resolveMessage(input) {
         "• Раздел Mono AI пока работает в архивном режиме и отвечает по опубликованным материалам.",
         "",
         "Команды: /start, /help, /about, /open"
-      ].join("\n")
+      ].join("\n"),
+      openApp: true
     };
   }
 
   if (command === "/about") {
     return {
-      text: "Mono TV — медиаплатформа AURIONYX Media: выпуски, передачи и архив в одном месте."
+      text: "Mono TV — медиаплатформа AURIONYX Media: выпуски, передачи и архив в одном месте.",
+      openApp: false
     };
   }
 
   if (command === "/open") {
-    return {
-      text: "Открывай Mono TV:",
-      openApp: true
-    };
+    return { text: "Открывай Mono TV:", openApp: true };
   }
 
   if (command.startsWith("/")) {
