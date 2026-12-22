@@ -18,7 +18,7 @@ export default async function (message) {
   await api.sendMessage({
     chat_id: chatId,
     text: response.text,
-    reply_markup: APP_BUTTON,
+    ...(response.openApp ? { reply_markup: APP_BUTTON } : {}),
     disable_web_page_preview: true
   });
 }
