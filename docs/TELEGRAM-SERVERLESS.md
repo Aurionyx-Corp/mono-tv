@@ -21,15 +21,15 @@ The current official workflow requires Node.js 18 or newer and the Telegram CLI:
 ```bash
 npm create @tgcloud/bot .
 npx tgcloud login
-npx tgcloud run handlers/message '{ chat: { id: 1, type: "private" }, text: "/start" }'
-npx tgcloud run handlers/message '{ chat: { id: 1, type: "private" }, text: "/help" }'
 npx tgcloud status
 npx tgcloud diff
 ```
 
-Run these commands from a fresh clone of this repository. The project creator adds the CLI project files to an existing front-end folder without overwriting existing files. `npx tgcloud login` asks for the separate Serverless CLI Access token and stores it locally in `.tgcloud/`, which is git-ignored. Never paste either token into chat, issues, commits, source files, screenshots, or logs.
+Run the project-creator command from the root of a fresh clone of this repository. The official project creator supports an existing front-end folder and does not overwrite existing files. It adds the CLI project scaffolding. `npx tgcloud login` asks for the separate Serverless CLI Access token and stores it locally in `.tgcloud/`, which is git-ignored. Never paste either token into chat, issues, commits, source files, screenshots, or logs.
 
-Review the local diff and test output. The `run` command tests a handler without deploying. A real `npx tgcloud push` is a separate publishing action and must only happen after the owner confirms the correct bot and reviews the complete diff. No database migration is needed for this first handler.
+**Important testing note:** `npx tgcloud run handlers/message` executes the handler against the real Telegram Bot API. Since this handler sends a message, do not use a made-up chat ID as a test value. Only run it with a real, controlled private test chat belonging to the bot owner. The local automated tests below do not contact Telegram.
+
+Review the local diff and test output before any deployment. A real `npx tgcloud push` is a separate publishing action and must only happen after the owner confirms the correct bot and reviews the complete diff. No database migration is needed for this first handler.
 
 For future CI, the CLI supports a `TGCLOUD_TOKEN` environment variable. That is not configured here; do not add a workflow that exposes secrets to pull-request code. A GitHub Actions secret is only available to eligible workflows and does not automatically configure the Telegram bot.
 
